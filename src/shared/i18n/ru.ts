@@ -21,7 +21,9 @@ export const ru = {
     byCode: "По коду",
     joinByCode: "Войти по коду",
     members: (n: number) => `${n} ${pluralRu(n, "участник", "участника", "участников")}`,
-    goalMeta: (goal: number, days: number) => `цель ${goal} / ${periodRu(days)}`,
+    goalMeta: (goal: number, days: number, week: boolean) =>
+      `цель ${goal} / ${periodRu(days, week)}`,
+    resetsOn: (date: string) => `сброс ${date}`,
     openBadge: "открытая",
     inviteBadge: "инвайт",
     join: "Вступить",
@@ -49,14 +51,19 @@ export const ru = {
     goal: "Цель",
     goalHint: "Сколько тренировок нужно отметить за один период",
     goalUnit: (n: number) => pluralRu(n, "тренировка", "тренировки", "тренировок"),
-    period: "Период",
+    periodMode: "Период",
+    periodModeHint: "Когда счётчик тренировок начинается заново",
+    week: "Неделя",
+    custom: "Свой период",
+    weekHint: "С понедельника по воскресенье, сброс в полночь по времени каждого участника",
+    period: "Длина периода",
     periodHint: "Через сколько дней счётчик тренировок начинается заново",
     periodUnit: (n: number) => pluralRu(n, "день", "дня", "дней"),
     votes: "Голосов на зачёт",
     votesHint: "Сколько участников должны подтвердить фото, чтобы оно зачлось",
     votesUnit: (n: number) => pluralRu(n, "голос", "голоса", "голосов"),
-    summary: (goal: number, days: number, votes: number) =>
-      `${goal} ${pluralRu(goal, "тренировка", "тренировки", "тренировок")} каждые ${periodRu(days)} · фото зачтётся после ${votes} ${pluralRu(votes, "голоса", "голосов", "голосов")} «за»`,
+    summary: (goal: number, days: number, votes: number, week: boolean) =>
+      `${goal} ${pluralRu(goal, "тренировка", "тренировки", "тренировок")} ${week ? "за неделю" : `каждые ${periodRu(days, false)}`} · фото зачтётся после ${votes} ${pluralRu(votes, "голоса", "голосов", "голосов")} «за»`,
     submit: "Создать комнату",
     save: "Сохранить",
     saved: "Настройки сохранены",
@@ -77,8 +84,8 @@ export const ru = {
     notFound: "Комната с таким кодом не найдена",
   },
   room: {
-    meta: (goal: number, days: number, votes: number, members: number) =>
-      `Цель ${goal} / ${periodRu(days)} · ${votes} ${pluralRu(votes, "голос", "голоса", "голосов")} на зачёт · ${members} ${pluralRu(members, "участник", "участника", "участников")}`,
+    meta: (goal: number, days: number, votes: number, members: number, week: boolean) =>
+      `Цель ${goal} / ${periodRu(days, week)} · ${votes} ${pluralRu(votes, "голос", "голоса", "голосов")} на зачёт · ${members} ${pluralRu(members, "участник", "участника", "участников")}`,
     tabPending: "Ждут",
     tabApproved: "Зачтены",
     tabRejected: "Отклонены",
@@ -379,6 +386,6 @@ export const ru = {
   },
 };
 
-function periodRu(days: number): string {
-  return `${days} ${pluralRu(days, "день", "дня", "дней")}`;
+function periodRu(days: number, week: boolean): string {
+  return week ? "неделю" : `${days} ${pluralRu(days, "день", "дня", "дней")}`;
 }

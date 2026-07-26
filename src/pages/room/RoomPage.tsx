@@ -431,6 +431,7 @@ function RoomHeaderCard({
           room.period_days,
           room.votes_required,
           members.length,
+          room.calendar_week,
         )}
         {myGoal !== undefined && myGoal !== room.goal_per_period && (
           <span className={styles.personalGoal}> {t.room.personalGoal}</span>

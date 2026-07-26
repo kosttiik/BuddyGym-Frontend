@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { useId } from "react";
 import { cx } from "@/shared/lib/cx";
 import { hapticSelection } from "@/shared/lib/haptics";
 import styles from "./SegmentedControl.module.css";
@@ -16,6 +17,8 @@ export function SegmentedControl<K extends string>({
   onChange,
   className,
 }: SegmentedControlProps<K>) {
+  // two controls on one screen would share a layoutId and slide the thumb between them
+  const thumbId = useId();
   return (
     <div className={cx(styles.control, className)} role="radiogroup">
       {options.map((option) => {
@@ -37,7 +40,7 @@ export function SegmentedControl<K extends string>({
           >
             {isActive && (
               <motion.span
-                layoutId="segmented-control-thumb"
+                layoutId={thumbId}
                 className={styles.thumb}
                 transition={{ type: "spring", stiffness: 500, damping: 40 }}
               />

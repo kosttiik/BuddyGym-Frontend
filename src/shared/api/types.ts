@@ -30,6 +30,8 @@ export type User = {
   has_avatar: boolean;
   theme: Theme;
   language: "ru" | "en";
+  /* IANA name; periods close at this zone's midnight */
+  timezone: string;
   rank: UserRank;
   status_emoji: string;
   status_text: string;
@@ -61,6 +63,8 @@ export type Room = {
   invite_code?: string;
   goal_per_period: number;
   period_days: number;
+  /* Monday to Sunday in each member's own timezone; pins period_days to 7 */
+  calendar_week: boolean;
   votes_required: number;
   creator_id: number;
   created_at: string;
@@ -177,6 +181,7 @@ export type CreateRoomRequest = {
   kind: RoomKind;
   goal_per_period: number;
   period_days: number;
+  calendar_week: boolean;
   votes_required: number;
 };
 

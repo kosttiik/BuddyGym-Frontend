@@ -22,7 +22,9 @@ export const en: typeof ru = {
     byCode: "By code",
     joinByCode: "Join by code",
     members: (n: number) => `${n} ${pluralEn(n, "member", "members")}`,
-    goalMeta: (goal: number, days: number) => `goal ${goal} / ${periodEn(days)}`,
+    goalMeta: (goal: number, days: number, week: boolean) =>
+      `goal ${goal} / ${periodEn(days, week)}`,
+    resetsOn: (date: string) => `resets on ${date}`,
     openBadge: "open",
     inviteBadge: "invite",
     join: "Join",
@@ -50,14 +52,19 @@ export const en: typeof ru = {
     goal: "Goal",
     goalHint: "How many workouts to log within one period",
     goalUnit: (n: number) => pluralEn(n, "workout", "workouts"),
-    period: "Period",
+    periodMode: "Period",
+    periodModeHint: "When the workout counter starts over",
+    week: "Week",
+    custom: "Custom",
+    weekHint: "Monday to Sunday, resetting at midnight in each member's own timezone",
+    period: "Period length",
     periodHint: "After how many days the workout counter starts over",
     periodUnit: (n: number) => pluralEn(n, "day", "days"),
     votes: "Votes to approve",
     votesHint: "How many members must confirm a photo for it to count",
     votesUnit: (n: number) => pluralEn(n, "vote", "votes"),
-    summary: (goal: number, days: number, votes: number) =>
-      `${goal} ${pluralEn(goal, "workout", "workouts")} every ${periodEn(days)} · a photo counts after ${votes} ${pluralEn(votes, "approval", "approvals")}`,
+    summary: (goal: number, days: number, votes: number, week: boolean) =>
+      `${goal} ${pluralEn(goal, "workout", "workouts")} every ${periodEn(days, week)} · a photo counts after ${votes} ${pluralEn(votes, "approval", "approvals")}`,
     submit: "Create room",
     save: "Save",
     saved: "Settings saved",
@@ -78,8 +85,8 @@ export const en: typeof ru = {
     notFound: "No room found with this code",
   },
   room: {
-    meta: (goal: number, days: number, votes: number, members: number) =>
-      `Goal ${goal} / ${periodEn(days)} · ${votes} ${pluralEn(votes, "vote", "votes")} to approve · ${members} ${pluralEn(members, "member", "members")}`,
+    meta: (goal: number, days: number, votes: number, members: number, week: boolean) =>
+      `Goal ${goal} / ${periodEn(days, week)} · ${votes} ${pluralEn(votes, "vote", "votes")} to approve · ${members} ${pluralEn(members, "member", "members")}`,
     tabPending: "Pending",
     tabApproved: "Approved",
     tabRejected: "Rejected",
@@ -380,6 +387,6 @@ export const en: typeof ru = {
   },
 };
 
-function periodEn(days: number): string {
-  return `${days} ${pluralEn(days, "day", "days")}`;
+function periodEn(days: number, week: boolean): string {
+  return week ? "week" : `${days} ${pluralEn(days, "day", "days")}`;
 }

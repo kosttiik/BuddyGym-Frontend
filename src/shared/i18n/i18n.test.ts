@@ -32,7 +32,7 @@ describe("dictionaries", () => {
   it("parametrized entries produce strings", () => {
     expect(ru.rooms.members(2)).toBe("2 участника");
     expect(en.rooms.members(2)).toBe("2 members");
-    expect(ru.createRoom.summary(5, 7, 2)).toContain("5 тренировок");
+    expect(ru.createRoom.summary(5, 7, 2, false)).toContain("5 тренировок");
     expect(en.room.votesFor(1, 2)).toBe("1 of 2 approvals");
   });
 });

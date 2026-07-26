@@ -28,7 +28,7 @@ test("shows the room header, meta and pending checkins", async () => {
   expect(
     await screen.findByRole("heading", { name: "Железные братья" }, { timeout: 4000 }),
   ).toBeInTheDocument();
-  expect(await screen.findByText(/Goal 5 \/ 7 days/)).toBeInTheDocument();
+  expect(await screen.findByText(/Goal 5 \/ week/)).toBeInTheDocument();
   expect(await screen.findByText("K7WM2Q9F")).toBeInTheDocument();
   expect(await screen.findByText("Марина", {}, { timeout: 4000 })).toBeInTheDocument();
   expect(screen.getByText("1 of 2 approvals")).toBeInTheDocument();

@@ -45,7 +45,19 @@ test("the creator edits the room settings and the room reflects them", async () 
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByText("Settings saved", {}, { timeout: 4000 })).toBeInTheDocument();
-  expect(await screen.findByText(/Goal 4 \/ 7 days/, {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(await screen.findByText(/Goal 4 \/ week/, {}, { timeout: 4000 })).toBeInTheDocument();
+});
+
+/* A week room is Monday to Sunday and has no day count to pick; only the custom mode does. */
+test("the period length stepper appears only for a custom period", async () => {
+  open("/rooms/new");
+
+  expect(await screen.findByText(/Monday to Sunday/, {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.queryByText("Period length")).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
+  expect(screen.getByText("Period length")).toBeInTheDocument();
+  expect(screen.queryByText(/Monday to Sunday/)).not.toBeInTheDocument();
 });
 
 test("a non-creator cannot edit the room settings", async () => {
