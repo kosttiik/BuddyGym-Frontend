@@ -15,6 +15,7 @@ import {
   IconTrash,
   IconUserCheck,
 } from "@/shared/icons";
+import { cx } from "@/shared/lib/cx";
 import { hapticNotify, hapticTap } from "@/shared/lib/haptics";
 import {
   AppHeader,
@@ -184,6 +185,7 @@ function RoomForm({
   const [kind, setKind] = useState<RoomKind>(initial?.kind ?? "open");
   const [goal, setGoal] = useState(initial?.goal_per_period ?? 3);
   const [period, setPeriod] = useState(initial?.period_days ?? 7);
+  const [week, setWeek] = useState(initial?.calendar_week ?? true);
   const [votes, setVotes] = useState(initial?.votes_required ?? 2);
 
   return (
@@ -239,17 +241,35 @@ function RoomForm({
             max={100}
             onChange={setGoal}
           />
-          <Stepper
-            className={styles.rule}
-            icon={<IconCalendar size={17} />}
-            label={t.createRoom.period}
-            hint={t.createRoom.periodHint}
-            unit={t.createRoom.periodUnit(period)}
-            value={period}
-            min={1}
-            max={90}
-            onChange={setPeriod}
-          />
+          <div className={cx(styles.rule, styles.periodMode)}>
+            <span className={styles.ruleLabel}>
+              <IconCalendar size={17} />
+              {t.createRoom.periodMode}
+            </span>
+            <span className={styles.ruleHint}>{t.createRoom.periodModeHint}</span>
+            <SegmentedControl
+              options={[
+                { key: "week", label: t.createRoom.week },
+                { key: "custom", label: t.createRoom.custom },
+              ]}
+              value={week ? "week" : "custom"}
+              onChange={(next) => setWeek(next === "week")}
+            />
+            {week && <span className={styles.ruleHint}>{t.createRoom.weekHint}</span>}
+          </div>
+          {!week && (
+            <Stepper
+              className={styles.rule}
+              icon={<IconCalendar size={17} />}
+              label={t.createRoom.period}
+              hint={t.createRoom.periodHint}
+              unit={t.createRoom.periodUnit(period)}
+              value={period}
+              min={1}
+              max={90}
+              onChange={setPeriod}
+            />
+          )}
           <Stepper
             className={styles.rule}
             icon={<IconUserCheck size={17} />}
@@ -266,7 +286,7 @@ function RoomForm({
 
       <div className={styles.summary}>
         <IconInfo size={15} className={styles.summaryIcon} />
-        <span>{t.createRoom.summary(goal, period, votes)}</span>
+        <span>{t.createRoom.summary(goal, period, votes, week)}</span>
       </div>
 
       <Button
@@ -277,7 +297,8 @@ function RoomForm({
             name: name.trim(),
             kind,
             goal_per_period: goal,
-            period_days: period,
+            period_days: week ? 7 : period,
+            calendar_week: week,
             votes_required: votes,
           })
         }

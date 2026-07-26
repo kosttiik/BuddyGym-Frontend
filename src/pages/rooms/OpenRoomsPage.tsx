@@ -66,7 +66,7 @@ export function OpenRoomsPage() {
                   <Badge tone="green">{t.rooms.openBadge}</Badge>
                 </div>
                 <p className={styles.roomMeta}>
-                  {t.rooms.goalMeta(room.goal_per_period, room.period_days)}
+                  {t.rooms.goalMeta(room.goal_per_period, room.period_days, room.calendar_week)}
                 </p>
                 <Button
                   className={styles.openRoomJoin}

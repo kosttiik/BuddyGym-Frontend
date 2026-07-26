@@ -10,7 +10,18 @@ export async function authenticate(): Promise<AuthTelegramResponse> {
   const res = await api.post<AuthTelegramResponse>("/auth/telegram", { init_data: initData });
   setToken(res.token);
   void ensureBotWriteAccess();
+  void syncTimezone(res.user.timezone);
   return res;
+}
+
+/* The server closes periods and dedupes "today" at the user's local midnight, so it needs
+   the zone the device is actually in. Travelling moves it on the next launch. */
+async function syncTimezone(current: string): Promise<void> {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!zone || zone === current) {
+    return;
+  }
+  await api.patch("/me", { timezone: zone }).catch(() => {});
 }
 
 registerAuthRefresh(async () => {

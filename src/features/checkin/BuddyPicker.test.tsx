@@ -14,6 +14,7 @@ function member(id: number, name: string): Member {
     has_avatar: false,
     theme: "default",
     language: "ru",
+    timezone: "UTC",
     rank: "novice",
     status_emoji: "",
     status_text: "",

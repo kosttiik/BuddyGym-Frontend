@@ -261,7 +261,8 @@ export const handlers = [
       kind: body.kind,
       invite_code: "A2B3C4D5",
       goal_per_period: body.goal_per_period,
-      period_days: body.period_days,
+      period_days: body.calendar_week ? 7 : body.period_days,
+      calendar_week: body.calendar_week,
       votes_required: body.votes_required,
       creator_id: db.me.id,
       created_at: new Date().toISOString(),
@@ -318,7 +319,8 @@ export const handlers = [
       name,
       kind: body.kind,
       goal_per_period: body.goal_per_period,
-      period_days: body.period_days,
+      period_days: body.calendar_week ? 7 : body.period_days,
+      calendar_week: body.calendar_week,
       votes_required: body.votes_required,
     });
     /* members without a personal goal follow the room, the way COALESCE does on the server */

@@ -133,7 +133,7 @@ function MockRoomCard({
         </span>
       </div>
       <p className={styles.roomMeta}>
-        {t.rooms.members(members)} · {t.rooms.goalMeta(goal, 7)}
+        {t.rooms.members(members)} · {t.rooms.goalMeta(goal, 7, true)}
       </p>
       <div className={styles.progressRow}>
         <SegmentedProgress value={workouts} goal={goal} />

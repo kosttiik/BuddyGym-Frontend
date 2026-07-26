@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useEffect } from "react";
 import { useRooms } from "@/entities/room";
 import type { RoomWithProgress } from "@/shared/api/types";
-import { useI18n } from "@/shared/i18n";
+import { formatDay, useI18n } from "@/shared/i18n";
 import { IconDumbbell, IconKey, IconPlus, IconUsers } from "@/shared/icons";
 import { popItem, riseItem, stagger, tapSubtle } from "@/shared/lib/motion";
 import { useFirstReveal } from "@/shared/lib/playOnce";
@@ -128,7 +128,7 @@ export function RoomsPage() {
 }
 
 function RoomCard({ room }: { room: RoomWithProgress }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <GlassCard className={styles.roomCard}>
       <Link
@@ -157,7 +157,12 @@ function RoomCard({ room }: { room: RoomWithProgress }) {
       </div>
       <p className={styles.roomMeta}>
         {t.rooms.members(room.members_count)} ·{" "}
-        {t.rooms.goalMeta(room.my_goal || room.goal_per_period, room.period_days)}
+        {t.rooms.goalMeta(
+          room.my_goal || room.goal_per_period,
+          room.period_days,
+          room.calendar_week,
+        )}{" "}
+        · {t.rooms.resetsOn(formatDay(room.period_ends_at, locale))}
       </p>
       <div className={styles.progressRow}>
         <SegmentedProgress

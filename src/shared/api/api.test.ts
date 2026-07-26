@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { createDb } from "@/mocks/db";
 import { resetDb } from "@/mocks/handlers";
 import { server } from "@/mocks/node";
 import { authenticate } from "./auth";
@@ -18,6 +19,27 @@ describe("authenticate", () => {
     const res = await authenticate();
     expect(res.token).toBe("mock-token");
     expect(getToken()).toBe("mock-token");
+  });
+
+  /* The server closes periods at the user's local midnight, so it must know the zone. */
+  it("reports the device timezone when it differs from the stored one", async () => {
+    const patched: unknown[] = [];
+    server.use(
+      http.post("/api/v1/auth/telegram", () =>
+        HttpResponse.json({
+          token: "mock-token",
+          user: { ...createDb().me, timezone: "Pacific/Auckland" },
+        }),
+      ),
+      http.patch("/api/v1/me", async ({ request }) => {
+        patched.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+
+    await authenticate();
+    await vi.waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]).toEqual({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   });
 });
 
