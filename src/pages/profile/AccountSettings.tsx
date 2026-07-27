@@ -22,7 +22,7 @@ import {
   IconTrash,
 } from "@/shared/icons";
 import { compressAvatar } from "@/shared/lib/photo";
-import { disablePush, enablePush } from "@/shared/lib/push";
+import { disablePush, enablePush, PushSetupError } from "@/shared/lib/push";
 import { requestPwaInstall } from "@/shared/lib/pwa";
 import { isInsideTelegram, isRecoveryLaunch, telegramMiniAppUrl } from "@/shared/lib/telegram";
 import { useApiErrorToast } from "@/shared/lib/useApiErrorToast";
@@ -108,8 +108,14 @@ export function AccountSettings({
     try {
       const next = account.push_enabled ? await disablePush() : await enablePush();
       setAccountState(next);
-    } catch {
-      showToast({ title: t.account.pushDenied, tone: "error" });
+    } catch (error) {
+      const title =
+        error instanceof PushSetupError && error.code === "denied"
+          ? t.account.pushDenied
+          : error instanceof PushSetupError && error.code === "unsupported"
+            ? t.account.pushUnsupported
+            : t.account.pushSetupFailed;
+      showToast({ title, tone: "error" });
     } finally {
       setBusyPush(false);
     }

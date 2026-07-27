@@ -80,6 +80,8 @@ export const en: typeof ru = {
     turnOn: "Enable",
     turnOff: "Disable",
     pushDenied: "The browser did not allow notifications",
+    pushUnsupported: "Push notifications are not supported on this device",
+    pushSetupFailed: "Push could not be enabled. Check your connection and try again",
     installBody: "An app icon and its own window",
     logout: "Log out",
   },
