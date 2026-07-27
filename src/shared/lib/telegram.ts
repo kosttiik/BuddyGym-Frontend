@@ -139,6 +139,33 @@ export function getStartParam(): string | undefined {
   }
 }
 
+export function telegramMiniAppUrl(startParam: string): string | null {
+  const bot = import.meta.env.VITE_BOT_USERNAME;
+  if (!bot) return null;
+  const app = import.meta.env.VITE_MINIAPP_NAME;
+  const path = app ? `${bot}/${app}` : bot;
+  return `https://t.me/${path}?startapp=${encodeURIComponent(startParam)}`;
+}
+
+export function recoveryEntry(): { url: string; target: "_blank" | "_self" } | null {
+  if (import.meta.env.VITE_API_MOCK === "1") {
+    return { url: "/profile?mockRecovery=1", target: "_self" };
+  }
+  const url = telegramMiniAppUrl("recover");
+  return url ? { url, target: "_blank" } : null;
+}
+
+export function isRecoveryLaunch(): boolean {
+  if (insideTelegram && getStartParam() === "recover") {
+    return true;
+  }
+  return (
+    import.meta.env.VITE_API_MOCK === "1" &&
+    typeof location !== "undefined" &&
+    new URLSearchParams(location.search).get("mockRecovery") === "1"
+  );
+}
+
 /* iOS WKWebView honours <input capture> and opens the system camera, so the in-app camera
    (written because Telegram's Android WebView ignores capture) is Android only. */
 export function isIos(): boolean {

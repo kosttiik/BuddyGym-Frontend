@@ -6,6 +6,7 @@ import { App, rankOf } from "./App";
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
+  vi.unstubAllEnvs();
   server.resetHandlers();
   resetDb();
   setToken(null);
@@ -18,6 +19,15 @@ test("boots, silently authenticates and shows the rooms list", async () => {
   expect(await screen.findByText("My rooms", {}, { timeout: 4000 })).toBeInTheDocument();
   expect(await screen.findByText("Железные братья", {}, { timeout: 4000 })).toBeInTheDocument();
   expect(screen.getByText("Утренние тренировки")).toBeInTheDocument();
+});
+
+test("offers PWA installation on the website login screen", async () => {
+  vi.stubEnv("VITE_API_MOCK", "1");
+  window.history.replaceState(null, "", "/?mockAuth=web");
+  render(<App />);
+
+  expect(await screen.findByText("Standalone window", {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Install BuddyGym/ })).toBeInTheDocument();
 });
 
 /* An unlisted route falls back to a shallow rank, so the boards used to page backwards on the

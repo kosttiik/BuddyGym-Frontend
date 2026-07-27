@@ -1,4 +1,5 @@
 import type {
+  AccountState,
   Achievement,
   AchievementKey,
   Checkin,
@@ -65,6 +66,7 @@ function user(
 
 export type MockDb = {
   me: User;
+  account: AccountState;
   achievements: Achievement[];
   users: Map<number, User>;
   userAchievements: Map<number, Achievement[]>;
@@ -152,6 +154,7 @@ function achs(...keys: AchievementKey[]): Achievement[] {
 
 export function createDb(): MockDb {
   const me = user(1, "Костя", "regular");
+  me.username = "kostik";
   const marina = user(2, "Марина", "beast", { emoji: "🔥", text: "На сушке" });
   const dima = user(3, "Дима", "regular", { emoji: "🤕", text: "Травма" });
   const lera = user(4, "Лера", "novice");
@@ -371,6 +374,12 @@ export function createDb(): MockDb {
     nextRoomAvatarId: 100,
     nextFreezeId: 1,
     me,
+    account: {
+      web_login_enabled: true,
+      telegram_linked: true,
+      push_enabled: false,
+      telegram_notifications_enabled: true,
+    },
     achievements: meAchievements,
     users,
     userAchievements,

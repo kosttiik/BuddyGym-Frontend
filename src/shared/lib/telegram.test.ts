@@ -1,5 +1,11 @@
 import { locationManager } from "@telegram-apps/sdk-react";
-import { getTelegramLocation, isIos } from "./telegram";
+import {
+  getTelegramLocation,
+  isIos,
+  isRecoveryLaunch,
+  recoveryEntry,
+  telegramMiniAppUrl,
+} from "./telegram";
 
 vi.mock("@telegram-apps/sdk-react", () => ({
   locationManager: {
@@ -17,7 +23,32 @@ function withUserAgent(userAgent: string, maxTouchPoints = 0) {
   vi.stubGlobal("navigator", { ...navigator, userAgent, maxTouchPoints });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+test("builds a Telegram Mini App recovery link", () => {
+  vi.stubEnv("VITE_BOT_USERNAME", "buddygym_bot");
+  vi.stubEnv("VITE_MINIAPP_NAME", "app");
+
+  expect(telegramMiniAppUrl("recover now")).toBe(
+    "https://t.me/buddygym_bot/app?startapp=recover%20now",
+  );
+  expect(recoveryEntry()).toEqual({
+    url: "https://t.me/buddygym_bot/app?startapp=recover",
+    target: "_blank",
+  });
+});
+
+test("uses a local recovery route in mock mode", () => {
+  vi.stubEnv("VITE_API_MOCK", "1");
+  window.history.replaceState(null, "", "/profile?mockRecovery=1");
+
+  expect(recoveryEntry()).toEqual({ url: "/profile?mockRecovery=1", target: "_self" });
+  expect(isRecoveryLaunch()).toBe(true);
+});
 
 test("iphone and ipad use the system camera", () => {
   withUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15");

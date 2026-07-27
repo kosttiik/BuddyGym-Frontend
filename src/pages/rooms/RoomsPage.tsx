@@ -36,9 +36,8 @@ export function RoomsPage() {
   const navigate = useNavigate();
   const firstReveal = useFirstReveal("rooms-list");
 
-  /* deep links: t.me/...?startapp=CODE opens the join screen, ?startapp=room_<id> the room */
   useEffect(() => {
-    const raw = getStartParam();
+    const raw = new URLSearchParams(location.search).get("code") ?? getStartParam();
     if (!raw) {
       return;
     }
@@ -46,7 +45,6 @@ export function RoomsPage() {
       if (sessionStorage.getItem(DEEPLINK_KEY)) {
         return;
       }
-      /* the notification bot links straight at a room: startapp=room_<id> */
       const room = /^room_(\d+)$/.exec(raw);
       if (room) {
         sessionStorage.setItem(DEEPLINK_KEY, "1");

@@ -3,12 +3,14 @@ import { useState } from "react";
 import { useMe, useUpdateTheme } from "@/entities/user";
 import { Onboarding } from "@/features/onboarding/Onboarding";
 import { type Locale, useI18n } from "@/shared/i18n";
-import { IconCheck, IconLock, IconSparkles } from "@/shared/icons";
+import { IconCheck, IconLock, IconSettings, IconSparkles } from "@/shared/icons";
 import { cx } from "@/shared/lib/cx";
 import { riseItem, stagger } from "@/shared/lib/motion";
 import { useFirstReveal } from "@/shared/lib/playOnce";
+import { isRecoveryLaunch } from "@/shared/lib/telegram";
 import { type UiTheme, useTheme } from "@/shared/theme/ThemeProvider";
 import { AppHeader, Button, Page, SegmentedControl, Skeleton } from "@/shared/ui";
+import { AccountSettings } from "./AccountSettings";
 import { ProfileBody } from "./ProfileBody";
 import styles from "./ProfilePage.module.css";
 import { StatusSheet } from "./StatusSheet";
@@ -21,6 +23,7 @@ export function ProfilePage() {
   const firstReveal = useFirstReveal("profile");
   const [statusOpen, setStatusOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(isRecoveryLaunch);
 
   const applyTheme = (next: UiTheme) => {
     setTheme(next);
@@ -43,7 +46,18 @@ export function ProfilePage() {
 
   return (
     <>
-      <AppHeader />
+      <AppHeader
+        action={
+          <button
+            type="button"
+            className={styles.settingsAction}
+            onClick={() => setSettingsOpen(true)}
+            aria-label={t.account.profileShortcut}
+          >
+            <IconSettings size={21} />
+          </button>
+        }
+      />
       <Page bottomSpace>
         <motion.div
           style={{ display: "contents" }}
@@ -106,6 +120,12 @@ export function ProfilePage() {
       </Page>
 
       <StatusSheet user={me.data.user} open={statusOpen} onClose={() => setStatusOpen(false)} />
+      <AccountSettings
+        user={me.data.user}
+        account={me.data.account}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
       <Onboarding open={tourOpen} onClose={() => setTourOpen(false)} />
     </>
   );

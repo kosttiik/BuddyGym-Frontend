@@ -92,3 +92,29 @@ async function encode(file: File): Promise<CompressedPhoto> {
 export function compressPhoto(file: File): Promise<CompressedPhoto> {
   return withTimeout(encode(file));
 }
+
+async function encodeAvatar(file: File): Promise<CompressedPhoto> {
+  const image = await decode(file);
+  const size = Math.min(image.naturalWidth, image.naturalHeight);
+  const sx = Math.round((image.naturalWidth - size) / 2);
+  const sy = Math.round((image.naturalHeight - size) / 2);
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas is unavailable");
+  context.drawImage(image, sx, sy, size, size, 0, 0, 512, 512);
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, "image/jpeg", 0.86);
+  });
+  if (!blob) throw new Error("cannot encode image");
+  return {
+    file: new File([blob], "avatar.jpg", { type: "image/jpeg" }),
+    originalBytes: file.size,
+    bytes: blob.size,
+  };
+}
+
+export function compressAvatar(file: File): Promise<CompressedPhoto> {
+  return withTimeout(encodeAvatar(file));
+}

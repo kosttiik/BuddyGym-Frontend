@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { I18nProvider } from "@/shared/i18n";
 import { Button } from "./Button";
 import { CODE_LENGTH, CodeInput, sanitizeCode } from "./CodeInput";
 import { FilterTabs } from "./FilterTabs";
@@ -143,9 +144,11 @@ describe("Toast", () => {
 
   async function showToast(tone?: "error" | "warning") {
     render(
-      <ToastProvider>
-        <Trigger tone={tone} />
-      </ToastProvider>,
+      <I18nProvider>
+        <ToastProvider>
+          <Trigger tone={tone} />
+        </ToastProvider>
+      </I18nProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "show" }));
     return await screen.findByText("Nope");
@@ -160,5 +163,11 @@ describe("Toast", () => {
   it("carries the warning tone through to the markup", async () => {
     const toast = (await showToast("warning")).closest("[data-tone]");
     expect(toast).toHaveAttribute("data-tone", "warning");
+  });
+
+  it("offers a compact explicit dismiss action", async () => {
+    await showToast("warning");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByText("Nope")).not.toBeInTheDocument());
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "@/app/App";
+import { App, queryClient } from "@/app/App";
 import { db, resetDb } from "@/mocks/handlers";
 import { server } from "@/mocks/node";
 import { setToken } from "@/shared/api/client";
@@ -9,6 +9,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   server.resetHandlers();
   resetDb();
+  queryClient.clear();
   setToken(null);
   try {
     window.localStorage.clear();

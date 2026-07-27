@@ -1,6 +1,6 @@
 # BuddyGym Frontend
 
-Telegram Mini App for BuddyGym: people gather in small rooms and keep each other accountable for gym visits. A workout is proven either by a photo that room members vote on, or by a geo tag (instant approval). Regular training earns achievements and statuses.
+Telegram Mini App and installable PWA for BuddyGym: people gather in small rooms and keep each other accountable for gym visits. A workout is proven either by a photo that room members vote on, or by a geo tag (instant approval). Regular training earns achievements and statuses.
 
 ## Stack
 
@@ -9,6 +9,7 @@ Telegram Mini App for BuddyGym: people gather in small rooms and keep each other
 - CSS Modules + design tokens (light/dark themes)
 - Motion 12 for animations
 - `@telegram-apps/sdk-react` for Telegram Mini Apps integration
+- Web App Manifest, offline shell, install UX and Web Push
 - MSW 2 for the API mock mode and tests, Vitest + Testing Library
 - Biome 2 for lint and format
 
@@ -16,7 +17,8 @@ Telegram Mini App for BuddyGym: people gather in small rooms and keep each other
 
 ```mermaid
 flowchart LR
-    tg[Telegram client] --> fe[Mini App frontend]
+    tg[Telegram client] --> fe[Frontend]
+    browser[Browser / installed PWA] --> fe
     fe -->|"REST /api/v1 (JWT)"| core[core-service Go]
     core -->|gRPC| checkin[checkin-service Python]
     core --> pg[(Postgres)]
@@ -24,7 +26,12 @@ flowchart LR
     checkin --> s3[(MinIO)]
 ```
 
-The frontend talks only to core-service. Auth is invisible: on launch the app exchanges Telegram `initData` for a JWT via `POST /api/v1/auth/telegram` and silently re-authenticates on 401.
+The frontend talks only to core-service. Telegram launches exchange `initData`; browser users
+register or log in with a unique username and password. Access tokens remain in memory and the
+browser silently rotates an HttpOnly refresh session.
+
+The login screen sends password recovery through the linked Telegram Mini App. A verified Telegram
+launch opens account settings and allows one password replacement without exposing a recovery secret.
 
 ## Development
 
@@ -34,6 +41,9 @@ npm run msw:init   # one-time: generate the MSW service worker
 npm run dev:mock   # full UI without a backend (MSW mocks)
 npm run dev        # real backend: proxies /api -> http://localhost:8080
 ```
+
+Use `http://localhost:5173/?mockAuth=web` for the browser login and registration screen.
+Use `?mockPwa=1` to force the install prompt in mock mode.
 
 Quality gates (run before every commit, all enforced in CI):
 

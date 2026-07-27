@@ -3,7 +3,14 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/shared/i18n";
-import { IconDumbbell, IconFire, IconSparkles } from "@/shared/icons";
+import {
+  IconBell,
+  IconDownload,
+  IconDumbbell,
+  IconFire,
+  IconSparkles,
+  IconTelegram,
+} from "@/shared/icons";
 import { cx } from "@/shared/lib/cx";
 import { hapticNotify, hapticSelection } from "@/shared/lib/haptics";
 import { ease, riseItem, spring, stagger } from "@/shared/lib/motion";
@@ -58,30 +65,47 @@ export function Onboarding({ open, onClose }: OnboardingProps) {
     return () => controls.stop();
   }, [index, width, reduce, x]);
 
-  const slides: Array<{ key: string; title: string; body: string; art: ReactNode }> = [
+  const slides: Array<{
+    key: string;
+    title: string;
+    body: string;
+    steps: readonly string[];
+    art: ReactNode;
+  }> = [
     {
       key: "welcome",
       title: t.onboarding.welcomeTitle,
       body: t.onboarding.welcomeBody,
+      steps: t.onboarding.welcomeSteps,
       art: <WelcomeArt active={index === 0} />,
     },
     {
       key: "rooms",
       title: t.onboarding.roomsTitle,
       body: t.onboarding.roomsBody,
+      steps: t.onboarding.roomsSteps,
       art: <MockRooms active={index === 1} />,
     },
     {
       key: "checkin",
       title: t.onboarding.checkinTitle,
       body: t.onboarding.checkinBody,
+      steps: t.onboarding.checkinSteps,
       art: <MockCheckin active={index === 2} />,
     },
     {
       key: "profile",
       title: t.onboarding.profileTitle,
       body: t.onboarding.profileBody,
+      steps: t.onboarding.profileSteps,
       art: <MockProfile active={index === 3} />,
+    },
+    {
+      key: "pwa",
+      title: t.onboarding.pwaTitle,
+      body: t.onboarding.pwaBody,
+      steps: t.onboarding.pwaSteps,
+      art: <PwaArt active={index === 4} />,
     },
   ];
   const last = index === slides.length - 1;
@@ -152,6 +176,8 @@ export function Onboarding({ open, onClose }: OnboardingProps) {
                 <motion.div
                   key={slide.key}
                   className={styles.slide}
+                  aria-hidden={i !== index}
+                  inert={i !== index}
                   variants={stagger(0.09)}
                   initial="hidden"
                   animate={i <= seenUpTo.current ? "visible" : "hidden"}
@@ -165,6 +191,14 @@ export function Onboarding({ open, onClose }: OnboardingProps) {
                   <motion.p className={styles.body} variants={riseItem}>
                     {slide.body}
                   </motion.p>
+                  <motion.ol className={styles.steps} variants={stagger(0.06)}>
+                    {slide.steps.map((step, stepIndex) => (
+                      <motion.li key={step} variants={riseItem}>
+                        <span>{stepIndex + 1}</span>
+                        {step}
+                      </motion.li>
+                    ))}
+                  </motion.ol>
                 </motion.div>
               ))}
             </motion.div>
@@ -247,6 +281,47 @@ function WelcomeArt({ active }: { active: boolean }) {
         active={active}
       >
         <IconSparkles size={22} />
+      </Floating>
+    </div>
+  );
+}
+
+function PwaArt({ active }: { active: boolean }) {
+  const reduce = useReducedMotion();
+  const animated = active && !reduce;
+  return (
+    <div className={styles.pwaArt} aria-hidden="true">
+      <motion.span
+        className={styles.pwaHalo}
+        animate={animated ? { scale: [0.88, 1.12], opacity: [0.5, 0] } : undefined}
+        transition={{ duration: 1.9, repeat: Infinity, ease: "easeOut" }}
+      />
+      <motion.span
+        className={styles.pwaTile}
+        animate={animated ? { y: [0, -7, 0], rotate: [0, -1.5, 1.5, 0] } : undefined}
+        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <IconDumbbell size={44} />
+        <span className={styles.pwaWordmark}>BuddyGym</span>
+      </motion.span>
+      <Floating className={cx(styles.pwaMini, styles.pwaDownload)} duration={2.7} active={active}>
+        <IconDownload size={21} />
+      </Floating>
+      <Floating
+        className={cx(styles.pwaMini, styles.pwaBell)}
+        duration={3}
+        delay={0.5}
+        active={active}
+      >
+        <IconBell size={20} />
+      </Floating>
+      <Floating
+        className={cx(styles.pwaMini, styles.pwaTelegram)}
+        duration={3.3}
+        delay={0.9}
+        active={active}
+      >
+        <IconTelegram size={20} />
       </Floating>
     </div>
   );

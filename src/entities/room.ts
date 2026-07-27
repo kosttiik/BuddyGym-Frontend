@@ -10,6 +10,7 @@ import type {
   RoomWithProgress,
   UpdateMembershipRequest,
 } from "@/shared/api/types";
+import { markPwaValue } from "@/shared/lib/pwa";
 import { forgetAvatar, roomAvatarPath } from "@/shared/lib/useAvatar";
 
 export const roomsKey = ["rooms"] as const;
@@ -66,6 +67,7 @@ export function useCreateRoom() {
   return useMutation({
     mutationFn: (body: CreateRoomRequest) => api.post<Room>("/rooms", body),
     onSuccess: () => {
+      markPwaValue();
       void queryClient.invalidateQueries({ queryKey: roomsKey });
     },
   });
@@ -181,6 +183,7 @@ export function useJoinByCode() {
   return useMutation({
     mutationFn: (inviteCode: string) => api.post<Room>("/rooms/join", { invite_code: inviteCode }),
     onSuccess: () => {
+      markPwaValue();
       void queryClient.invalidateQueries({ queryKey: roomsKey });
     },
   });
@@ -191,6 +194,7 @@ export function useJoinRoom() {
   return useMutation({
     mutationFn: (roomId: number) => api.post<Room>(`/rooms/${roomId}/join`),
     onSuccess: (_, roomId) => {
+      markPwaValue();
       void queryClient.invalidateQueries({ queryKey: roomsKey });
       void queryClient.invalidateQueries({ queryKey: openRoomsKey });
       void queryClient.invalidateQueries({ queryKey: roomKey(roomId) });

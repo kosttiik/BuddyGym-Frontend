@@ -18,34 +18,36 @@ export function BottomNav() {
 
   return (
     <nav className={styles.nav}>
-      <div className={styles.pill}>
-        {tabs.map((tab) => {
-          const isActive = pathname === tab.to;
-          return (
-            <Link
-              key={tab.to}
-              to={tab.to}
-              className={cx(styles.tab, isActive && styles.active)}
-              onClick={() => {
-                if (!isActive) {
-                  hapticSelection();
-                }
-              }}
-            >
-              {isActive && <span className={styles.activeBg} />}
-              <span className={styles.content}>
-                <motion.span
-                  className={styles.icon}
-                  animate={{ scale: isActive ? 1.12 : 1, y: isActive ? -0.5 : 0 }}
-                  transition={spring.bouncy}
-                >
-                  {tab.icon}
-                </motion.span>
-                {tab.label}
-              </span>
-            </Link>
-          );
-        })}
+      <div className={styles.shell}>
+        <div className={styles.pill}>
+          {tabs.map((tab) => {
+            const isActive = pathname === tab.to;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={cx(styles.tab, isActive && styles.active)}
+                onClick={() => {
+                  if (!isActive) {
+                    hapticSelection();
+                  }
+                }}
+              >
+                {isActive && <span className={styles.activeBg} />}
+                <span className={styles.content}>
+                  <motion.span
+                    className={styles.icon}
+                    animate={{ scale: isActive ? 1.12 : 1, y: isActive ? -0.5 : 0 }}
+                    transition={spring.bouncy}
+                  >
+                    {tab.icon}
+                  </motion.span>
+                  {tab.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

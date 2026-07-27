@@ -1,8 +1,9 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconAlert, IconCheck, IconInfo } from "@/shared/icons";
+import { useI18n } from "@/shared/i18n";
+import { IconAlert, IconCheck, IconCross, IconInfo } from "@/shared/icons";
 import { hapticNotify } from "@/shared/lib/haptics";
 import styles from "./Toast.module.css";
 
@@ -13,9 +14,9 @@ export type ToastTone = "error" | "warning" | "success";
 /* every toast carries a mark: a caller may pass its own, otherwise the tone picks one */
 function toneIcon(tone: ToastTone | undefined) {
   if (tone === "success") {
-    return <IconCheck size={20} />;
+    return <IconCheck size={18} />;
   }
-  return tone === "warning" ? <IconInfo size={20} /> : <IconAlert size={20} />;
+  return tone === "warning" ? <IconInfo size={18} /> : <IconAlert size={18} />;
 }
 
 export type ToastInput = {
@@ -38,19 +39,26 @@ export function useToast(): (toast: ToastInput) => void {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
-  const show = useCallback((toast: ToastInput) => {
-    const id = nextId.current++;
-    hapticNotify(
-      toast.tone === "success" ? "success" : toast.tone === "warning" ? "warning" : "error",
-    );
-    setToasts((prev) => [...prev, { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, TOAST_TTL_MS);
+  const dismiss = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
+
+  const show = useCallback(
+    (toast: ToastInput) => {
+      const id = nextId.current++;
+      hapticNotify(
+        toast.tone === "success" ? "success" : toast.tone === "warning" ? "warning" : "error",
+      );
+      setToasts((prev) => [...prev, { ...toast, id }]);
+      setTimeout(() => dismiss(id), TOAST_TTL_MS);
+    },
+    [dismiss],
+  );
 
   const value = useMemo(() => show, [show]);
 
@@ -58,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       {createPortal(
-        <div className={styles.stack}>
+        <div className={styles.stack} aria-live="polite" aria-atomic="false">
           <AnimatePresence mode="popLayout">
             {toasts.map((toast) => (
               <motion.div
@@ -66,11 +74,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 layout
                 className={styles.toast}
                 data-tone={toast.tone ?? "error"}
-                initial={{ opacity: 0, y: -24, scale: 0.95 }}
+                data-description={Boolean(toast.description)}
+                role={toast.tone === "success" ? "status" : "alert"}
+                initial={reduce ? false : { opacity: 0, y: -18, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.95 }}
-                transition={{ type: "spring", stiffness: 480, damping: 34 }}
-                onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.97 }}
+                transition={
+                  reduce
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 520, damping: 38, mass: 0.8 }
+                }
+                onClick={() => dismiss(toast.id)}
               >
                 <span className={styles.icon} data-tone={toast.tone ?? "error"} aria-hidden="true">
                   {toast.icon ?? toneIcon(toast.tone)}
@@ -81,6 +95,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     <span className={styles.description}>{toast.description}</span>
                   )}
                 </span>
+                <button
+                  type="button"
+                  className={styles.dismiss}
+                  aria-label={t.common.close}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    dismiss(toast.id);
+                  }}
+                >
+                  <IconCross size={13} />
+                </button>
+                <motion.span
+                  className={styles.progress}
+                  data-tone={toast.tone ?? "error"}
+                  initial={{ scaleX: 1 }}
+                  animate={reduce ? undefined : { scaleX: 0 }}
+                  transition={{ duration: TOAST_TTL_MS / 1000, ease: "linear" }}
+                />
               </motion.div>
             ))}
           </AnimatePresence>

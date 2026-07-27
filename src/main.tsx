@@ -5,10 +5,12 @@ import "@/shared/theme/global.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
+import { registerPwa } from "@/shared/lib/pwa";
 import { initTelegram } from "@/shared/lib/telegram";
 
 async function bootstrap() {
   initTelegram();
+  registerPwa();
 
   if (import.meta.env.VITE_API_MOCK === "1") {
     const { worker } = await import("@/mocks/browser");

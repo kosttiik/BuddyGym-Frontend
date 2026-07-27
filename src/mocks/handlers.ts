@@ -103,14 +103,79 @@ export const handlers = [
     return HttpResponse.json({ token: "mock-token", user: db.me });
   }),
 
+  http.post("/api/v1/auth/login", async () => {
+    await delay(250);
+    return HttpResponse.json({ token: "mock-token", user: db.me });
+  }),
+
+  http.post("/api/v1/auth/register", async ({ request }) => {
+    const body = (await request.json()) as {
+      first_name: string;
+      username: string;
+      password: string;
+    };
+    db.me = { ...db.me, first_name: body.first_name, username: body.username };
+    await delay(250);
+    return HttpResponse.json({ token: "mock-token", user: db.me });
+  }),
+
+  http.post("/api/v1/auth/refresh", () => HttpResponse.json({ token: "mock-token", user: db.me })),
+
+  http.post("/api/v1/auth/logout", () => new HttpResponse(null, { status: 204 })),
+
   http.get("/api/v1/me", () =>
     HttpResponse.json({
       user: db.me,
+      account: db.account,
       achievements: db.achievements,
       stats: statsOf(db.achievements),
       best_streak: bestStreak(),
     }),
   ),
+
+  http.patch("/api/v1/me/credentials", async ({ request }) => {
+    const body = (await request.json()) as { username: string };
+    db.me = { ...db.me, username: body.username };
+    db.account.web_login_enabled = true;
+    return HttpResponse.json({ token: "mock-token", user: db.me });
+  }),
+
+  http.put("/api/v1/me/avatar", () => {
+    db.me = { ...db.me, has_avatar: true };
+    return HttpResponse.json(db.me);
+  }),
+
+  http.delete("/api/v1/me/avatar", () => {
+    db.me = { ...db.me, has_avatar: false };
+    return HttpResponse.json(db.me);
+  }),
+
+  http.get("/api/v1/push/public-key", () => HttpResponse.json({ public_key: "mock-public-key" })),
+
+  http.post("/api/v1/me/push-subscriptions", () =>
+    HttpResponse.json({
+      id: "mock-subscription",
+      endpoint: "https://push.example.test/mock",
+      p256dh: "mock",
+      auth: "mock",
+    }),
+  ),
+
+  http.delete("/api/v1/me/push-subscriptions/:id", () => new HttpResponse(null, { status: 204 })),
+
+  http.patch("/api/v1/me/notification-preferences", async ({ request }) => {
+    const body = (await request.json()) as {
+      push_enabled?: boolean;
+      telegram_enabled?: boolean;
+    };
+    if (body.push_enabled !== undefined) db.account.push_enabled = body.push_enabled;
+    if (body.telegram_enabled !== undefined) {
+      db.account.telegram_notifications_enabled = body.telegram_enabled;
+    }
+    return HttpResponse.json(db.account);
+  }),
+
+  http.post("/api/v1/me/telegram-link", () => HttpResponse.json({ token: "mock-link-token" })),
 
   http.patch("/api/v1/me", async ({ request }) => {
     const body = (await request.json()) as {
@@ -118,9 +183,18 @@ export const handlers = [
       language?: "ru" | "en";
       status_emoji?: string;
       status_text?: string;
+      username?: string;
+      first_name?: string;
     };
     if (body.language !== undefined) {
       db.me.language = body.language;
+    }
+    if (body.username !== undefined || body.first_name !== undefined) {
+      db.me = {
+        ...db.me,
+        username: body.username ?? db.me.username,
+        first_name: body.first_name ?? db.me.first_name,
+      };
     }
     if (body.theme !== undefined) {
       if (!["default", "dark", "neon"].includes(body.theme)) {
