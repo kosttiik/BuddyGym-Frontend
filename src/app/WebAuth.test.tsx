@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "@/shared/i18n";
 import { WebAuth } from "./WebAuth";
@@ -41,12 +41,16 @@ test("mock recovery is a working local link", () => {
   );
 });
 
-test("keeps an install action visible on the website login", () => {
+test("switches the login language without reloading", async () => {
   render(
     <I18nProvider>
       <WebAuth onAuthenticated={vi.fn()} />
     </I18nProvider>,
   );
 
-  expect(screen.getByRole("button", { name: /Install BuddyGym/ })).toBeInTheDocument();
+  const language = screen.getByRole("radiogroup", { name: "Language" });
+  await userEvent.click(within(language).getByRole("radio", { name: "RU" }));
+
+  expect(screen.getByRole("heading", { name: "С возвращением" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Установите BuddyGym/ })).not.toBeInTheDocument();
 });

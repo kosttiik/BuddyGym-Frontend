@@ -8,6 +8,7 @@ const pwa = vi.hoisted(() => ({
   visits: 2,
   install: vi.fn(async () => "accepted" as const),
 }));
+const telegram = vi.hoisted(() => ({ inside: false }));
 
 vi.mock("@/shared/lib/pwa", () => ({
   dismissPwaPrompt: vi.fn(),
@@ -26,13 +27,14 @@ vi.mock("@/shared/lib/pwa", () => ({
 
 vi.mock("@/shared/lib/telegram", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/lib/telegram")>()),
-  isInsideTelegram: () => false,
+  isInsideTelegram: () => telegram.inside,
 }));
 
 afterEach(() => {
   pwa.ios = false;
   pwa.visits = 2;
   pwa.install.mockClear();
+  telegram.inside = false;
 });
 
 function renderPrompt() {
@@ -79,4 +81,11 @@ test("manual install action opens the native browser prompt directly", async () 
 
   await waitFor(() => expect(pwa.install).toHaveBeenCalledOnce());
   expect(screen.queryByText("Standalone window")).not.toBeInTheDocument();
+});
+
+test("does not interrupt Telegram navigation with an automatic install prompt", async () => {
+  telegram.inside = true;
+  renderPrompt();
+
+  await waitFor(() => expect(screen.queryByText("Standalone window")).not.toBeInTheDocument());
 });

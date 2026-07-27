@@ -10,6 +10,7 @@ export const ru = {
     retry: "Повторить",
   },
   webAuth: {
+    language: "Язык",
     loginTitle: "С возвращением",
     loginBody: "Ваши комнаты, прогресс и друзья уже ждут внутри.",
     registerTitle: "Начните тренироваться вместе",

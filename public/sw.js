@@ -1,5 +1,5 @@
-const SHELL = "buddygym-shell-v1";
-const STATIC = "buddygym-static-v1";
+const SHELL = "buddygym-shell-v2";
+const STATIC = "buddygym-static-v2";
 const APP_SHELL = ["/offline.html", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

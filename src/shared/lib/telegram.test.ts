@@ -1,6 +1,9 @@
 import { locationManager } from "@telegram-apps/sdk-react";
 import {
+  getRawInitData,
   getTelegramLocation,
+  initTelegram,
+  isInsideTelegram,
   isIos,
   isRecoveryLaunch,
   recoveryEntry,
@@ -8,6 +11,10 @@ import {
 } from "./telegram";
 
 vi.mock("@telegram-apps/sdk-react", () => ({
+  init: vi.fn(() => {
+    throw new Error("launch params missing");
+  }),
+  retrieveRawInitData: vi.fn(() => undefined),
   locationManager: {
     mount: Object.assign(vi.fn(), { isAvailable: vi.fn(() => true) }),
     isMounted: vi.fn(() => true),
@@ -100,4 +107,13 @@ test("tells apart the reasons a location cannot be used", async () => {
 
   manager.mount.isAvailable.mockReturnValueOnce(false);
   await expect(getTelegramLocation()).resolves.toEqual({ ok: false, reason: "unsupported" });
+});
+
+test("keeps Telegram authentication after an in-app page reload", () => {
+  sessionStorage.setItem("bg.telegram.initData", "signed-init-data");
+
+  initTelegram();
+
+  expect(isInsideTelegram()).toBe(true);
+  expect(getRawInitData()).toBe("signed-init-data");
 });

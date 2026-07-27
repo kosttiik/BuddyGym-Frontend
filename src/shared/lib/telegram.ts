@@ -13,6 +13,7 @@ import {
 } from "@telegram-apps/sdk-react";
 
 let insideTelegram = false;
+const TELEGRAM_INIT_DATA_KEY = "bg.telegram.initData";
 
 /* checkin-service rejects anything worse than this, so fail before the round trip */
 const MAX_ACCURACY_METERS = 50;
@@ -35,14 +36,34 @@ export function isInsideTelegram(): boolean {
   return insideTelegram;
 }
 
+function readStoredInitData(): string | undefined {
+  try {
+    return sessionStorage.getItem(TELEGRAM_INIT_DATA_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storeInitData(value: string): void {
+  try {
+    sessionStorage.setItem(TELEGRAM_INIT_DATA_KEY, value);
+  } catch {
+    return;
+  }
+}
+
 /* Initializes the SDK; safely no-ops in a plain browser (dev/mock mode). */
 export function initTelegram(): void {
   try {
     init();
     insideTelegram = true;
   } catch {
-    insideTelegram = false;
+    insideTelegram = Boolean(readStoredInitData());
     return;
+  }
+  const initData = getRawInitData();
+  if (initData) {
+    storeInitData(initData);
   }
   if (backButton.mount.isAvailable()) {
     backButton.mount();
@@ -76,9 +97,13 @@ export function initTelegram(): void {
 
 export function getRawInitData(): string | undefined {
   try {
-    return retrieveRawInitData();
+    const initData = retrieveRawInitData();
+    if (initData) {
+      storeInitData(initData);
+    }
+    return initData || readStoredInitData();
   } catch {
-    return undefined;
+    return readStoredInitData();
   }
 }
 

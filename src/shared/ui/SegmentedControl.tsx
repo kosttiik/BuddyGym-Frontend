@@ -9,6 +9,7 @@ export type SegmentedControlProps<K extends string> = {
   value: K;
   onChange: (key: K) => void;
   className?: string;
+  ariaLabel?: string;
 };
 
 export function SegmentedControl<K extends string>({
@@ -16,11 +17,12 @@ export function SegmentedControl<K extends string>({
   value,
   onChange,
   className,
+  ariaLabel,
 }: SegmentedControlProps<K>) {
   // two controls on one screen would share a layoutId and slide the thumb between them
   const thumbId = useId();
   return (
-    <div className={cx(styles.control, className)} role="radiogroup">
+    <div className={cx(styles.control, className)} role="radiogroup" aria-label={ariaLabel}>
       {options.map((option) => {
         const isActive = option.key === value;
         return (

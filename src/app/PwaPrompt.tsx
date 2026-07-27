@@ -28,11 +28,9 @@ export function PwaPrompt({ ready }: { ready: boolean }) {
     if (!ready) return;
     const visits = recordPwaVisit();
     const evaluate = (afterValue = false) => {
+      if (isInsideTelegram()) return;
       const supported =
-        hasInstallPrompt() ||
-        isIosBrowser() ||
-        isInsideTelegram() ||
-        import.meta.env.VITE_API_MOCK === "1";
+        hasInstallPrompt() || isIosBrowser() || import.meta.env.VITE_API_MOCK === "1";
       if (supported && !isStandalone() && !pwaDismissedRecently() && (afterValue || visits >= 1)) {
         setOpen(true);
       }

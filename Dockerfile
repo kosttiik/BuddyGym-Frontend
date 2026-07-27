@@ -14,4 +14,5 @@ RUN npm run build
 
 FROM nginx:1.29-alpine
 
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=build /app/dist /opt/buddygym
+COPY docker-entrypoint.d/20-copy-buddygym.sh /docker-entrypoint.d/20-copy-buddygym.sh

@@ -11,6 +11,7 @@ export const en: typeof ru = {
     retry: "Retry",
   },
   webAuth: {
+    language: "Language",
     loginTitle: "Welcome back",
     loginBody: "Your rooms, progress and friends are already waiting inside.",
     registerTitle: "Train better together",

@@ -94,7 +94,6 @@ function Shell() {
 
 export function App() {
   const [splashDone, setSplashDone] = useState(false);
-  const [webAuthVisible, setWebAuthVisible] = useState(false);
   const [tourOpen, setTourOpen] = useState(() => !hasSeenOnboarding());
   return (
     <I18nProvider>
@@ -102,7 +101,6 @@ export function App() {
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <AuthGate
-              onWebAuthChange={setWebAuthVisible}
               onReady={() => {
                 enableViewTransitions();
                 setSplashDone(true);
@@ -114,7 +112,7 @@ export function App() {
               <Shell />
             </AuthGate>
             <Onboarding open={splashDone && tourOpen} onClose={() => setTourOpen(false)} />
-            <PwaPrompt ready={webAuthVisible || (splashDone && !tourOpen)} />
+            <PwaPrompt ready={splashDone && !tourOpen} />
           </ToastProvider>
         </QueryClientProvider>
       </ThemeProvider>

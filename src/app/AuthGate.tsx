@@ -11,15 +11,7 @@ type AuthState = "pending" | "ready" | "error";
 /* Min splash time so the intro reads even when auth resolves instantly. */
 const MIN_SPLASH_MS = 1800;
 
-export function AuthGate({
-  children,
-  onReady,
-  onWebAuthChange,
-}: {
-  children: ReactNode;
-  onReady?: () => void;
-  onWebAuthChange?: (visible: boolean) => void;
-}) {
+export function AuthGate({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
   const [state, setState] = useState<AuthState>("pending");
   const [minElapsed, setMinElapsed] = useState(false);
 
@@ -46,10 +38,6 @@ export function AuthGate({
 
   const webLogin = state === "error" && !isInsideTelegram();
   const showSplash = !webLogin && (state !== "ready" || !minElapsed);
-
-  useEffect(() => {
-    onWebAuthChange?.(webLogin);
-  }, [onWebAuthChange, webLogin]);
 
   return (
     <>

@@ -1,20 +1,18 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useState } from "react";
 import { login, PASSWORD_MIN_LENGTH, register } from "@/shared/api/auth";
 import { ApiError } from "@/shared/api/client";
-import { useI18n } from "@/shared/i18n";
-import { IconAt, IconDownload, IconDumbbell, IconLockKeyhole, IconUsers } from "@/shared/icons";
+import { type Locale, useI18n } from "@/shared/i18n";
+import { IconAt, IconDumbbell, IconLockKeyhole, IconUsers } from "@/shared/icons";
 import { riseItem, spring, stagger } from "@/shared/lib/motion";
-import { isStandalone, requestPwaInstall } from "@/shared/lib/pwa";
 import { recoveryEntry } from "@/shared/lib/telegram";
-import { Button, TextField } from "@/shared/ui";
+import { Button, SegmentedControl, TextField } from "@/shared/ui";
 import styles from "./WebAuth.module.css";
 
 type Mode = "login" | "register";
 
 export function WebAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
-  const { t } = useI18n();
-  const reduce = useReducedMotion();
+  const { t, locale, setLocale } = useI18n();
   const [mode, setMode] = useState<Mode>("login");
   const [firstName, setFirstName] = useState("");
   const [username, setUsername] = useState("");
@@ -61,6 +59,18 @@ export function WebAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
         initial="hidden"
         animate="visible"
       >
+        <motion.div className={styles.languageSwitch} variants={riseItem}>
+          <SegmentedControl<Locale>
+            options={[
+              { key: "ru", label: "RU" },
+              { key: "en", label: "EN" },
+            ]}
+            value={locale}
+            onChange={setLocale}
+            ariaLabel={t.webAuth.language}
+          />
+        </motion.div>
+
         <motion.div className={styles.brand} variants={riseItem}>
           <span className={styles.logo}>
             <IconDumbbell size={38} />
@@ -155,24 +165,6 @@ export function WebAuth({ onAuthenticated }: { onAuthenticated: () => void }) {
             </form>
           </motion.div>
         </AnimatePresence>
-
-        {!isStandalone() && (
-          <motion.button
-            type="button"
-            className={styles.installCta}
-            variants={riseItem}
-            animate={reduce ? undefined : { scale: [1, 1.025, 1] }}
-            transition={{ delay: 1.1, duration: 0.55 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={requestPwaInstall}
-          >
-            <span>
-              <IconDownload size={19} />
-            </span>
-            <strong>{t.pwa.title}</strong>
-            <small>{t.pwa.body}</small>
-          </motion.button>
-        )}
 
         <motion.button
           type="button"
