@@ -26,7 +26,7 @@ import { disablePush, enablePush } from "@/shared/lib/push";
 import { requestPwaInstall } from "@/shared/lib/pwa";
 import { isInsideTelegram, isRecoveryLaunch, telegramMiniAppUrl } from "@/shared/lib/telegram";
 import { useApiErrorToast } from "@/shared/lib/useApiErrorToast";
-import { BottomSheet, Button, sheetItemVariants, TextField, useToast } from "@/shared/ui";
+import { BottomSheet, Button, TextField, useToast } from "@/shared/ui";
 import styles from "./AccountSettings.module.css";
 
 export function AccountSettings({
@@ -140,8 +140,14 @@ export function AccountSettings({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={t.account.title} className={styles.sheet}>
-      <motion.section className={styles.section} variants={sheetItemVariants}>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={t.account.title}
+      className={styles.sheet}
+      scrollable
+    >
+      <section className={styles.section}>
         <h3>{t.account.profile}</h3>
         <div className={styles.avatarActions}>
           <Button
@@ -199,9 +205,9 @@ export function AccountSettings({
         >
           {t.account.saveProfile}
         </Button>
-      </motion.section>
+      </section>
 
-      <motion.section className={styles.section} variants={sheetItemVariants}>
+      <section className={styles.section}>
         <h3>{t.account.webAccess}</h3>
         <p>
           {recovering
@@ -247,9 +253,9 @@ export function AccountSettings({
         >
           {account.web_login_enabled ? t.account.changePassword : t.account.enableWebAccess}
         </Button>
-      </motion.section>
+      </section>
 
-      <motion.section className={styles.section} variants={sheetItemVariants}>
+      <section className={styles.section}>
         <h3>{t.account.connections}</h3>
         {!account.telegram_linked && (
           <SettingRow
@@ -285,10 +291,10 @@ export function AccountSettings({
           action={t.pwa.install}
           onClick={requestPwaInstall}
         />
-      </motion.section>
+      </section>
 
       {!isInsideTelegram() && (
-        <motion.div variants={sheetItemVariants}>
+        <div>
           <Button
             block
             variant="ghost"
@@ -297,7 +303,7 @@ export function AccountSettings({
           >
             {t.account.logout}
           </Button>
-        </motion.div>
+        </div>
       )}
     </BottomSheet>
   );

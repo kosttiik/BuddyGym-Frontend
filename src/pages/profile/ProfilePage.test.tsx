@@ -60,7 +60,10 @@ test("profile settings open from the top bar", async () => {
     { timeout: 4000 },
   );
   await userEvent.click(account);
-  expect(await screen.findByRole("dialog", { name: "Account and app" })).toBeInTheDocument();
+  expect(await screen.findByRole("dialog", { name: "Account and app" })).toHaveAttribute(
+    "data-scrollable",
+    "true",
+  );
   expect(screen.getByLabelText("New password")).toHaveAttribute("minlength", "8");
 });
 

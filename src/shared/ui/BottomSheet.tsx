@@ -24,10 +24,20 @@ export type BottomSheetProps = {
   title: string;
   children: ReactNode;
   className?: string;
+  scrollable?: boolean;
 };
 
-export function BottomSheet({ open, onClose, title, children, className }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  children,
+  className,
+  scrollable = false,
+}: BottomSheetProps) {
   const reduceMotion = useReducedMotion();
+  const closed = scrollable ? { clipPath: "inset(100% 0 0 0)" } : { y: "105%" };
+  const opened = scrollable ? { clipPath: "inset(0% 0 0 0)" } : { y: 0 };
 
   return createPortal(
     <AnimatePresence>
@@ -42,15 +52,16 @@ export function BottomSheet({ open, onClose, title, children, className }: Botto
             onClick={onClose}
           />
           <motion.div
-            className={cx(styles.sheet, className)}
+            className={cx(styles.sheet, scrollable && styles.scrollable, className)}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={reduceMotion ? { opacity: 0 } : { y: "105%" }}
-            animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { y: "105%" }}
+            data-scrollable={scrollable || undefined}
+            initial={reduceMotion ? { opacity: 0 } : closed}
+            animate={reduceMotion ? { opacity: 1 } : opened}
+            exit={reduceMotion ? { opacity: 0 } : closed}
             transition={reduceMotion ? { duration: 0.15 } : { duration: 0.65, ease: SHEET_EASE }}
-            drag={reduceMotion ? false : "y"}
+            drag={reduceMotion || scrollable ? false : "y"}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.5 }}
             onDragEnd={(_, info) => {
