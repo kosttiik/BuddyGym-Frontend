@@ -33,6 +33,15 @@ export function ShareRoomSheet({ open, onClose, room }: ShareRoomSheetProps) {
     }
   };
 
+  const share = async () => {
+    try {
+      await navigator.share({ title: room.name, text: t.share.inviteText(room.name), url: link });
+      onClose();
+    } catch {
+      return;
+    }
+  };
+
   return (
     <BottomSheet open={open} onClose={onClose} title={t.share.title}>
       <motion.p className={styles.linkPreview} variants={sheetItemVariants}>
@@ -46,6 +55,16 @@ export function ShareRoomSheet({ open, onClose, room }: ShareRoomSheetProps) {
           desc={t.share.sendInTelegramDesc}
           accent
           onClick={() => shareToTelegram(link, t.share.inviteText(room.name))}
+        />
+      )}
+
+      {!canShareToTelegram() && typeof navigator.share === "function" && (
+        <ShareRow
+          icon={<IconShare size={20} />}
+          title={t.share.share}
+          desc={t.share.shareDesc}
+          accent
+          onClick={() => void share()}
         />
       )}
 

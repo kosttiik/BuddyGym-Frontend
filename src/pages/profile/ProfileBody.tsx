@@ -135,6 +135,7 @@ export function ProfileBody({
           <Avatar name={user.first_name} seed={user.id} size={84} />
         )}
         <h1 className={styles.name}>{user.first_name}</h1>
+        {user.username && <span className={styles.username}>@{user.username}</span>}
         <span className={styles.headTags}>
           <RankBadge rank={user.rank} label={rankLabel[user.rank]} />
           {bestStreak > 0 && <StreakFlame streak={bestStreak} />}

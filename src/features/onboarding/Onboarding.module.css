@@ -48,7 +48,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   text-align: center;
   padding: 4px 6px;
 }
@@ -69,8 +69,42 @@
   font-size: 14.5px;
   line-height: 1.45;
   color: var(--text-secondary);
-  max-width: 300px;
+  max-width: 330px;
   margin: 0;
+}
+
+.steps {
+  width: min(100%, 340px);
+  display: grid;
+  gap: 7px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.steps li > span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--accent-on-tint);
+  background: var(--accent-tint);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .dots {
@@ -136,4 +170,88 @@
   bottom: 6px;
   left: 0;
   color: var(--accent-link);
+}
+
+.pwaArt {
+  position: relative;
+  width: 210px;
+  height: 174px;
+  display: grid;
+  place-items: center;
+}
+
+.pwaHalo {
+  position: absolute;
+  width: 126px;
+  height: 126px;
+  border-radius: 38px;
+  background: var(--accent-tint);
+}
+
+.pwaTile {
+  position: relative;
+  z-index: 1;
+  width: 116px;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 31px;
+  color: #fff;
+  background: var(--accent-gradient);
+  box-shadow: 0 22px 52px rgba(14, 165, 92, 0.38);
+}
+
+.pwaWordmark {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.pwaMini {
+  position: absolute;
+  z-index: 2;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  color: var(--accent-link);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+}
+
+.pwaDownload {
+  top: 4px;
+  right: 2px;
+}
+
+.pwaBell {
+  bottom: 4px;
+  right: 12px;
+  color: var(--orange-text-strong);
+}
+
+.pwaTelegram {
+  bottom: 11px;
+  left: 0;
+  color: var(--accent-link);
+}
+
+@media (max-height: 720px) {
+  .slide {
+    gap: 8px;
+  }
+
+  .art {
+    scale: 0.86;
+    margin-block: -28px;
+  }
+
+  .body {
+    font-size: 13.5px;
+  }
 }

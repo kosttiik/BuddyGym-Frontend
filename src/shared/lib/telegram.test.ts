@@ -1,7 +1,20 @@
 import { locationManager } from "@telegram-apps/sdk-react";
-import { getTelegramLocation, isIos } from "./telegram";
+import {
+  getRawInitData,
+  getTelegramLocation,
+  initTelegram,
+  isInsideTelegram,
+  isIos,
+  isRecoveryLaunch,
+  recoveryEntry,
+  telegramMiniAppUrl,
+} from "./telegram";
 
 vi.mock("@telegram-apps/sdk-react", () => ({
+  init: vi.fn(() => {
+    throw new Error("launch params missing");
+  }),
+  retrieveRawInitData: vi.fn(() => undefined),
   locationManager: {
     mount: Object.assign(vi.fn(), { isAvailable: vi.fn(() => true) }),
     isMounted: vi.fn(() => true),
@@ -17,7 +30,32 @@ function withUserAgent(userAgent: string, maxTouchPoints = 0) {
   vi.stubGlobal("navigator", { ...navigator, userAgent, maxTouchPoints });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+test("builds a Telegram Mini App recovery link", () => {
+  vi.stubEnv("VITE_BOT_USERNAME", "buddygym_bot");
+  vi.stubEnv("VITE_MINIAPP_NAME", "app");
+
+  expect(telegramMiniAppUrl("recover now")).toBe(
+    "https://t.me/buddygym_bot/app?startapp=recover%20now",
+  );
+  expect(recoveryEntry()).toEqual({
+    url: "https://t.me/buddygym_bot/app?startapp=recover",
+    target: "_blank",
+  });
+});
+
+test("uses a local recovery route in mock mode", () => {
+  vi.stubEnv("VITE_API_MOCK", "1");
+  window.history.replaceState(null, "", "/profile?mockRecovery=1");
+
+  expect(recoveryEntry()).toEqual({ url: "/profile?mockRecovery=1", target: "_self" });
+  expect(isRecoveryLaunch()).toBe(true);
+});
 
 test("iphone and ipad use the system camera", () => {
   withUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15");
@@ -69,4 +107,13 @@ test("tells apart the reasons a location cannot be used", async () => {
 
   manager.mount.isAvailable.mockReturnValueOnce(false);
   await expect(getTelegramLocation()).resolves.toEqual({ ok: false, reason: "unsupported" });
+});
+
+test("keeps Telegram authentication after an in-app page reload", () => {
+  sessionStorage.setItem("bg.telegram.initData", "signed-init-data");
+
+  initTelegram();
+
+  expect(isInsideTelegram()).toBe(true);
+  expect(getRawInitData()).toBe("signed-init-data");
 });

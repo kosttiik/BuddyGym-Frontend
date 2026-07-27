@@ -13,6 +13,42 @@
   color: var(--text-heading);
 }
 
+.username {
+  margin-top: -6px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.settingsAction {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.settingsAction:hover {
+  color: var(--accent-link);
+  background: var(--ghost-bg);
+}
+
+.settingsAction:active {
+  transform: rotate(12deg) scale(0.92);
+}
+
+.settingsAction:focus-visible {
+  outline: 2px solid var(--accent-link);
+  outline-offset: 2px;
+}
+
 .statusTop {
   display: flex;
   align-items: center;

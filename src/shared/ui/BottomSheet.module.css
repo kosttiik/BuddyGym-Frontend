@@ -25,6 +25,15 @@
   touch-action: none;
 }
 
+.scrollable {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  will-change: clip-path;
+}
+
 .aura {
   position: absolute;
   top: -70px;

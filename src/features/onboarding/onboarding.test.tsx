@@ -46,13 +46,15 @@ test("pages through all slides, finishing closes and sets the flag", async () =>
   const onClose = renderTour();
 
   expect(screen.getByRole("heading", { name: "Welcome to BuddyGym" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Rooms" })).toBeInTheDocument();
+  expect(screen.getByText("Bring your friends together in one team")).toBeInTheDocument();
 
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
   expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Install BuddyGym" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Let's go" }));
 
   expect(onClose).toHaveBeenCalledOnce();

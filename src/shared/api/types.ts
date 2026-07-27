@@ -163,6 +163,7 @@ export type Checkin = {
 
 export type MeResponse = {
   user: User;
+  account: AccountState;
   achievements: Achievement[];
   stats: Stats;
   /* the highest streak across the user rooms */
@@ -174,6 +175,20 @@ export type UserProfileResponse = MeResponse;
 export type AuthTelegramResponse = {
   token: string;
   user: User;
+};
+
+export type AccountState = {
+  web_login_enabled: boolean;
+  telegram_linked: boolean;
+  push_enabled: boolean;
+  telegram_notifications_enabled: boolean;
+};
+
+export type PushSubscriptionRecord = {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
 };
 
 export type CreateRoomRequest = {

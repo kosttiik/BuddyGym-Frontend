@@ -2,7 +2,7 @@ import { HttpResponse, http } from "msw";
 import { createDb } from "@/mocks/db";
 import { resetDb } from "@/mocks/handlers";
 import { server } from "@/mocks/node";
-import { authenticate } from "./auth";
+import { authenticate, login, register } from "./auth";
 import { ApiError, api, getToken, setToken } from "./client";
 import type { MeResponse, RoomWithProgress } from "./types";
 
@@ -40,6 +40,20 @@ describe("authenticate", () => {
     await authenticate();
     await vi.waitFor(() => expect(patched).toHaveLength(1));
     expect(patched[0]).toEqual({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  });
+});
+
+describe("web authentication", () => {
+  it("registers and logs in with the same username", async () => {
+    const registered = await register("Атлет", "new_athlete", "a secure password");
+    expect(registered.user).toMatchObject({
+      first_name: "Атлет",
+      username: "new_athlete",
+    });
+
+    const loggedIn = await login("new_athlete", "a secure password");
+    expect(loggedIn.token).toBe("mock-token");
+    expect(getToken()).toBe("mock-token");
   });
 });
 

@@ -5,10 +5,12 @@ import { Onboarding } from "@/features/onboarding/Onboarding";
 import { routeTree } from "@/routeTree.gen";
 import { I18nProvider } from "@/shared/i18n";
 import { hasSeenOnboarding } from "@/shared/lib/seenOnboarding";
+import { getStartParam } from "@/shared/lib/telegram";
 import { useEdgeSwipeBack } from "@/shared/lib/useEdgeSwipeBack";
 import { ThemeProvider } from "@/shared/theme/ThemeProvider";
 import { ToastProvider } from "@/shared/ui";
 import { AuthGate } from "./AuthGate";
+import { PwaPrompt } from "./PwaPrompt";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,11 +104,15 @@ export function App() {
               onReady={() => {
                 enableViewTransitions();
                 setSplashDone(true);
+                if (getStartParam() === "recover") {
+                  void router.navigate({ to: "/profile", replace: true });
+                }
               }}
             >
               <Shell />
             </AuthGate>
             <Onboarding open={splashDone && tourOpen} onClose={() => setTourOpen(false)} />
+            <PwaPrompt ready={splashDone && !tourOpen} />
           </ToastProvider>
         </QueryClientProvider>
       </ThemeProvider>

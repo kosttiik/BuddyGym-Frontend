@@ -77,13 +77,10 @@ textarea {
     mix-blend-mode: normal;
   }
 
-  /* The nav pill snapshot is not clipped to its border-radius, so the blurred backdrop
-     bleeds into the corners as dark squares. Clipping the group restores the shape.
-     The pill is identical across pages, so only the new snapshot is drawn. */
   ::view-transition-group(bottom-nav) {
     animation: none;
     border-radius: var(--radius-pill);
-    overflow: hidden;
+    filter: var(--nav-transition-shadow);
   }
   ::view-transition-old(bottom-nav) {
     display: none;
@@ -92,7 +89,6 @@ textarea {
     animation: none;
     mix-blend-mode: normal;
     border-radius: var(--radius-pill);
-    overflow: hidden;
   }
 
   /* the check-in button is fixed, so the page transition would drag a half-drawn copy

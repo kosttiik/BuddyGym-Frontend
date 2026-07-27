@@ -1,5 +1,4 @@
 const BASE = "/api/v1";
-const TOKEN_KEY = "bg.token";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -13,24 +12,10 @@ export class ApiError extends Error {
 
 let token: string | null = null;
 let refreshAuth: (() => Promise<void>) | null = null;
-
-try {
-  token = sessionStorage.getItem(TOKEN_KEY);
-} catch {
-  /* sessionStorage can be unavailable in some webviews */
-}
+let refreshing: Promise<void> | null = null;
 
 export function setToken(value: string | null): void {
   token = value;
-  try {
-    if (value === null) {
-      sessionStorage.removeItem(TOKEN_KEY);
-    } else {
-      sessionStorage.setItem(TOKEN_KEY, value);
-    }
-  } catch {
-    /* in-memory token still works */
-  }
 }
 
 export function getToken(): string | null {
@@ -47,10 +32,13 @@ async function request<T>(path: string, init?: RequestInit, allowRetry = true): 
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  const res = await fetch(`${BASE}${path}`, { ...init, headers });
+  const res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "same-origin" });
 
   if (res.status === 401 && allowRetry && refreshAuth) {
-    await refreshAuth();
+    refreshing ??= refreshAuth().finally(() => {
+      refreshing = null;
+    });
+    await refreshing;
     return request<T>(path, init, false);
   }
   if (res.status === 204) {
@@ -129,6 +117,17 @@ export const api = {
       body: json === undefined ? undefined : JSON.stringify(json),
     });
   },
+  postPublic<T>(path: string, json?: unknown): Promise<T> {
+    return request<T>(
+      path,
+      {
+        method: "POST",
+        headers: json === undefined ? undefined : { "Content-Type": "application/json" },
+        body: json === undefined ? undefined : JSON.stringify(json),
+      },
+      false,
+    );
+  },
   postForm<T>(path: string, form: FormData): Promise<T> {
     return request<T>(path, { method: "POST", body: form });
   },
@@ -142,7 +141,7 @@ export const api = {
       body: JSON.stringify(json),
     });
   },
-  del(path: string): Promise<void> {
-    return request<void>(path, { method: "DELETE" });
+  del<T = void>(path: string): Promise<T> {
+    return request<T>(path, { method: "DELETE" });
   },
 };

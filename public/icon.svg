@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>BuddyGym</title>
+  <rect width="512" height="512" rx="128" fill="#13ae62"/>
+  <g fill="#fff">
+    <rect x="78" y="214" width="58" height="84" rx="22"/>
+    <rect x="146" y="184" width="62" height="144" rx="24"/>
+    <rect x="304" y="184" width="62" height="144" rx="24"/>
+    <rect x="376" y="214" width="58" height="84" rx="22"/>
+    <rect x="212" y="232" width="88" height="48" rx="20"/>
+  </g>
+</svg>
