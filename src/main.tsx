@@ -6,7 +6,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
 import { registerPwa } from "@/shared/lib/pwa";
+import { installStaleAssetRecovery } from "@/shared/lib/staleAssetRecovery";
 import { initTelegram } from "@/shared/lib/telegram";
+
+installStaleAssetRecovery();
 
 async function bootstrap() {
   initTelegram();
