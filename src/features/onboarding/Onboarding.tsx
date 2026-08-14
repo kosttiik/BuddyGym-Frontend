@@ -291,11 +291,7 @@ function PwaArt({ active }: { active: boolean }) {
   const animated = active && !reduce;
   return (
     <div className={styles.pwaArt} aria-hidden="true">
-      <motion.span
-        className={styles.pwaHalo}
-        animate={animated ? { scale: [0.88, 1.12], opacity: [0.5, 0] } : undefined}
-        transition={{ duration: 1.9, repeat: Infinity, ease: "easeOut" }}
-      />
+      <span className={styles.pwaHalo} />
       <motion.span
         className={styles.pwaTile}
         animate={animated ? { y: [0, -7, 0], rotate: [0, -1.5, 1.5, 0] } : undefined}

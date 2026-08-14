@@ -30,8 +30,22 @@ function rank(members: Member[]): Member[] {
     (a, b) =>
       b.workouts_count - a.workouts_count ||
       b.streak - a.streak ||
-      a.joined_at.localeCompare(b.joined_at),
+      a.joined_at.localeCompare(b.joined_at) ||
+      a.id - b.id,
   );
+}
+
+function compareShame(a: Member, b: Member): number {
+  return (
+    a.last_closed_period_count - b.last_closed_period_count ||
+    b.missed_periods - a.missed_periods ||
+    a.joined_at.localeCompare(b.joined_at) ||
+    a.id - b.id
+  );
+}
+
+function goalFor(member: Member, roomGoal: number): number {
+  return member.effective_goal > 0 ? member.effective_goal : roomGoal;
 }
 
 export function BoardPage() {
@@ -43,13 +57,25 @@ export function BoardPage() {
   const [board, setBoard] = useState<BoardKey>("honor");
 
   const goal = room.data?.room.goal_per_period ?? 0;
-  const ranked = useMemo(() => rank(room.data?.members ?? []), [room.data]);
-  /* Shame lands only once a period has closed on you and the goal was missed: a fresh room
-     has nobody to shame, and a freeze exempts the periods it covers. */
-  const slackers = useMemo(
-    () => ranked.filter((m) => m.has_closed_period && m.last_closed_period_failed).reverse(),
-    [ranked],
+  const members = room.data?.members ?? [];
+  const honor = useMemo(
+    () => rank(members.filter((member) => member.workouts_count >= goalFor(member, goal))),
+    [members, goal],
   );
+  const slackers = useMemo(
+    () =>
+      [...members]
+        .filter((member) => member.has_closed_period && member.last_closed_period_failed)
+        .sort(compareShame),
+    [members],
+  );
+  const missedRecord = useMemo(() => {
+    const count = Math.max(0, ...members.map((member) => member.missed_periods));
+    return {
+      count,
+      holders: members.filter((member) => count > 0 && member.missed_periods === count),
+    };
+  }, [members]);
 
   return (
     <>
@@ -65,17 +91,20 @@ export function BoardPage() {
           ]}
         />
 
+        <MissedRecord count={missedRecord.count} holders={missedRecord.holders} />
+
         {room.isPending && <Skeleton width="100%" height={220} radius={20} />}
 
         {room.isSuccess && board === "honor" && (
-          <Honor members={ranked} goal={goal} myId={me.data?.user.id} />
+          <Honor members={honor} goal={goal} myId={me.data?.user.id} />
         )}
         {room.isSuccess && board === "shame" && (
           <Shame
             members={slackers}
             goal={goal}
             myId={me.data?.user.id}
-            anyJudged={ranked.some((m) => m.has_closed_period)}
+            anyJudged={members.some((member) => member.has_closed_period)}
+            allJudged={members.length > 0 && members.every((member) => member.has_closed_period)}
           />
         )}
       </Page>
@@ -87,7 +116,7 @@ function Honor({ members, goal, myId }: { members: Member[]; goal: number; myId?
   const { t } = useI18n();
   const rest = members.slice(3);
 
-  if (members.every((m) => m.workouts_count === 0)) {
+  if (members.length === 0) {
     return (
       <EmptyBoard
         icon={<IconTrophy size={40} />}
@@ -134,11 +163,13 @@ function Shame({
   goal,
   myId,
   anyJudged,
+  allJudged,
 }: {
   members: Member[];
   goal: number;
   myId?: number;
   anyJudged: boolean;
+  allJudged: boolean;
 }) {
   const { t } = useI18n();
   const rest = members.slice(3);
@@ -147,8 +178,14 @@ function Shame({
     return (
       <EmptyBoard
         icon={<IconFire size={40} />}
-        title={anyJudged ? t.board.shameEmpty : t.board.shameEarly}
-        text={anyJudged ? t.board.shameEmptyHint : t.board.shameEarlyHint}
+        title={allJudged ? t.board.shameEmpty : anyJudged ? t.board.shameMixed : t.board.shameEarly}
+        text={
+          allJudged
+            ? t.board.shameEmptyHint
+            : anyJudged
+              ? t.board.shameMixedHint
+              : t.board.shameEarlyHint
+        }
       />
     );
   }
@@ -198,9 +235,12 @@ function Shame({
                   <span className={styles.taunt} data-testid="taunt">
                     {taunt(t.board.taunts, member)}
                   </span>
+                  <span className={styles.missed}>
+                    {t.board.missedPeriods(member.missed_periods)}
+                  </span>
                 </div>
                 <span className={styles.shameCount}>
-                  {t.board.workouts(member.workouts_count, member.effective_goal || goal)}
+                  {t.board.workouts(member.last_closed_period_count, goalFor(member, goal))}
                 </span>
               </GlassCard>
             </motion.div>
@@ -242,7 +282,25 @@ function Row({
         <StreakFlame streak={member.streak} />
       </div>
       <span className={styles.count}>
-        {t.board.workouts(member.workouts_count, member.effective_goal || goal)}
+        {t.board.workouts(member.workouts_count, goalFor(member, goal))}
+      </span>
+    </GlassCard>
+  );
+}
+
+function MissedRecord({ count, holders }: { count: number; holders: Member[] }) {
+  const { t } = useI18n();
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <GlassCard className={styles.record} data-testid="missed-record">
+      <IconFire size={18} />
+      <span>
+        <strong>{t.board.missedRecordTitle}</strong>
+        <small>
+          {t.board.missedRecord(holders.map((member) => member.first_name).join(", "), count)}
+        </small>
       </span>
     </GlassCard>
   );

@@ -42,13 +42,6 @@
   z-index: 1;
 }
 
-.pulse {
-  position: absolute;
-  inset: 5px;
-  border-radius: 11px;
-  background: var(--accent-tint);
-}
-
 .copy {
   min-width: 0;
   flex: 1;

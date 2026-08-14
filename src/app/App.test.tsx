@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { resetDb } from "@/mocks/handlers";
 import { server } from "@/mocks/node";
 import { setToken } from "@/shared/api/client";
@@ -29,6 +30,19 @@ test("keeps PWA installation out of the website login screen", async () => {
   expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
   expect(screen.queryByText("Standalone window")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Install BuddyGym/ })).not.toBeInTheDocument();
+});
+
+test("offers PWA installation after website login", async () => {
+  vi.stubEnv("VITE_API_MOCK", "1");
+  window.history.replaceState(null, "", "/?mockAuth=web&mockPwa=1");
+  render(<App />);
+
+  await screen.findByRole("heading", { name: "Welcome back" });
+  await userEvent.type(screen.getByLabelText("Unique username"), "kosttiik");
+  await userEvent.type(screen.getByLabelText("Password"), "password123");
+  await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(await screen.findByText("Standalone window", {}, { timeout: 4000 })).toBeInTheDocument();
 });
 
 /* An unlisted route falls back to a shallow rank, so the boards used to page backwards on the

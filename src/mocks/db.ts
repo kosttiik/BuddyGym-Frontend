@@ -105,6 +105,8 @@ function member(
     sport_emoji: "",
     goal_per_period: goal,
     effective_goal: goal ?? roomGoal,
+    last_closed_period_count: joinedDaysAgo >= 7 ? workouts : 0,
+    missed_periods: joinedDaysAgo >= 7 && workouts < (goal ?? roomGoal) ? 1 : 0,
     /* joined less than a period ago: nothing has been judged yet, so no shame */
     has_closed_period: joinedDaysAgo >= 7,
     last_closed_period_failed: joinedDaysAgo >= 7 && workouts === 0,
@@ -400,6 +402,7 @@ export function createDb(): MockDb {
             roomGoal: 3,
             has_closed_period: true,
             last_closed_period_failed: true,
+            missed_periods: 3,
           }),
           member(dima, 1, 25, 1, {
             roomGoal: 3,

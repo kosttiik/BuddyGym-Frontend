@@ -24,16 +24,15 @@ function openBoard() {
   render(<App />);
 }
 
-test("the hall of fame puts the leader on the middle step of the podium", async () => {
+test("the hall of fame keeps members below the goal off the podium", async () => {
   openBoard();
 
   const podium = await screen.findByTestId("podium", {}, { timeout: 4000 });
   const names = within(podium).getAllByTestId("podium-name");
-  // laid out 2-1-3, so the winner stands in the middle
-  expect(names).toHaveLength(3);
-  expect(names[1]).toHaveTextContent("Лера");
-  expect(names[0]).toHaveTextContent("Костя");
-  expect(names[2]).toHaveTextContent("Дима");
+  expect(names).toHaveLength(1);
+  expect(names[0]).toHaveTextContent("Лера");
+  expect(within(podium).queryByText("Костя")).not.toBeInTheDocument();
+  expect(within(podium).queryByText("Дима")).not.toBeInTheDocument();
 });
 
 /* The worst now take the podium, so the shame board reads like the honour one, inverted. */
@@ -51,10 +50,11 @@ test("the hall of shame puts the worst on the podium and keeps the goal-hitter o
   expect(podium).not.toHaveTextContent("Лера");
   // Паша has not lived through a closed period yet: no judgment, no shame
   expect(podium).not.toHaveTextContent("Паша");
-  // laid out 2-1-3, so the worst judged member stands in the middle
+  // the worst judged member stands in the middle
   expect(names[0]).toHaveTextContent("Костя");
   expect(names[1]).toHaveTextContent("Дима");
   expect(within(podium).getAllByText(/1\/3|2\/3/).length).toBeGreaterThan(0);
+  expect(screen.getByTestId("missed-record")).toHaveTextContent(/Костя — 3 (пропуска|misses)/);
 });
 
 /* A room where no period has closed yet must not shame anyone. */
