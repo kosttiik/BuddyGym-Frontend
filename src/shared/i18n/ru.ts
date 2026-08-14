@@ -449,18 +449,8 @@ export const ru = {
   },
   loading: {
     pullToRefresh: "потяните вниз, чтобы обновить",
-    splashKicker: "Тренируйтесь вместе",
-    splashProgress: "Состояние запуска",
-    splashAccess: "Доступ",
-    splashApp: "Приложение",
-    splashCheckingTitle: "Проверяем вход",
-    splashCheckingBody: "Восстанавливаем сессию и проверяем доступ",
-    splashReadyTitle: "Всё готово",
-    splashReadyBody: "Открываем ваши комнаты",
     splashErrorTitle: "Не удалось подключиться",
     splashErrorBody: "Проверьте интернет и попробуйте ещё раз",
-    splashErrorHint: "Сессия не потеряется, повторите попытку",
-    splashHint: "Комнаты и прогресс появятся сразу после входа",
   },
   onboarding: {
     skip: "Пропустить",

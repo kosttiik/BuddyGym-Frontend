@@ -448,18 +448,8 @@ export const en: typeof ru = {
   },
   loading: {
     pullToRefresh: "pull down to refresh",
-    splashKicker: "Train together",
-    splashProgress: "Startup status",
-    splashAccess: "Access",
-    splashApp: "App",
-    splashCheckingTitle: "Checking your sign-in",
-    splashCheckingBody: "Restoring your session and checking access",
-    splashReadyTitle: "All set",
-    splashReadyBody: "Opening your rooms",
     splashErrorTitle: "Could not connect",
     splashErrorBody: "Check your connection and try again",
-    splashErrorHint: "Your session is safe. Try again",
-    splashHint: "Your rooms and progress will appear after sign-in",
   },
   onboarding: {
     skip: "Skip",

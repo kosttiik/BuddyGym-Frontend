@@ -1,27 +1,17 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useI18n } from "@/shared/i18n";
-import { IconAlert, IconCheck, IconDumbbell, IconLightning } from "@/shared/icons";
+import { IconAlert, IconDumbbell } from "@/shared/icons";
 import { ease, spring } from "@/shared/lib/motion";
 import { Button } from "@/shared/ui";
 import styles from "./Splash.module.css";
 
 type SplashStatus = "pending" | "ready" | "error";
-type StepState = "pending" | "active" | "done" | "error";
 
 const WORDMARK = "BuddyGym";
 
 export function Splash({ status, onRetry }: { status: SplashStatus; onRetry: () => void }) {
   const reduce = useReducedMotion();
   const { t } = useI18n();
-  const copy =
-    status === "error"
-      ? { title: t.loading.splashErrorTitle, body: t.loading.splashErrorBody }
-      : status === "ready"
-        ? { title: t.loading.splashReadyTitle, body: t.loading.splashReadyBody }
-        : { title: t.loading.splashCheckingTitle, body: t.loading.splashCheckingBody };
-  const accessState: StepState =
-    status === "error" ? "error" : status === "ready" ? "done" : "active";
-  const appState: StepState = status === "ready" ? "active" : "pending";
 
   return (
     <motion.div
@@ -42,59 +32,28 @@ export function Splash({ status, onRetry }: { status: SplashStatus; onRetry: () 
       </div>
 
       <div className={styles.content}>
-        <span className={styles.kicker}>{t.loading.splashKicker}</span>
         <BrandMark reduce={reduce ?? false} />
-
-        <AnimatePresence mode="wait" initial={false}>
+        {status === "error" ? (
           <motion.div
-            key={status}
-            className={styles.statusCard}
+            className={styles.errorCard}
             role="status"
             aria-live="polite"
             initial={reduce ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0, y: -8 }}
             transition={spring.soft}
           >
-            <span
-              className={`${styles.statusIcon} ${
-                status === "error"
-                  ? styles.statusIconError
-                  : status === "ready"
-                    ? styles.statusIconReady
-                    : styles.statusIconPending
-              }`}
-            >
-              {status === "error" ? (
-                <IconAlert size={19} />
-              ) : status === "ready" ? (
-                <IconCheck size={21} />
-              ) : (
-                <IconLightning size={19} />
-              )}
+            <span className={styles.errorIcon}>
+              <IconAlert size={19} />
             </span>
-            <span className={styles.statusCopy}>
-              <strong>{copy.title}</strong>
-              <span>{copy.body}</span>
+            <span className={styles.errorCopy}>
+              <strong>{t.loading.splashErrorTitle}</strong>
+              <span>{t.loading.splashErrorBody}</span>
             </span>
-          </motion.div>
-        </AnimatePresence>
-
-        <ol className={styles.steps} aria-label={t.loading.splashProgress}>
-          <Step state={accessState} label={t.loading.splashAccess} />
-          <Step state={appState} label={t.loading.splashApp} />
-        </ol>
-
-        {status === "error" ? (
-          <div className={styles.error}>
-            <p className={styles.errorText}>{t.loading.splashErrorHint}</p>
             <Button variant="secondary" size="sm" onClick={onRetry}>
               {t.common.retry}
             </Button>
-          </div>
-        ) : (
-          <p className={styles.hint}>{t.loading.splashHint}</p>
-        )}
+          </motion.div>
+        ) : null}
       </div>
     </motion.div>
   );
@@ -109,7 +68,9 @@ function BrandMark({ reduce }: { reduce: boolean }) {
             <IconDumbbell size={54} />
           </span>
         </span>
-        <span className={styles.wordmark}>{WORDMARK}</span>
+        <span className={styles.wordmark} role="img" aria-label={WORDMARK}>
+          {WORDMARK}
+        </span>
       </div>
     );
   }
@@ -159,20 +120,5 @@ function BrandMark({ reduce }: { reduce: boolean }) {
         ))}
       </div>
     </div>
-  );
-}
-
-function Step({ state, label }: { state: StepState; label: string }) {
-  return (
-    <li className={styles.step} data-state={state}>
-      <span className={styles.stepMark}>
-        {state === "done" ? (
-          <IconCheck size={12} />
-        ) : state === "error" ? (
-          <IconAlert size={12} />
-        ) : null}
-      </span>
-      <span className={styles.stepLabel}>{label}</span>
-    </li>
   );
 }

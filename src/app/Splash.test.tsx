@@ -10,20 +10,12 @@ function renderSplash(status: "pending" | "ready" | "error") {
   );
 }
 
-test("shows the real sign-in phase while authentication is pending", () => {
+test("keeps the normal splash focused on the brand", () => {
   renderSplash("pending");
 
-  expect(screen.getByRole("status")).toHaveTextContent(/Проверяем вход|Checking your sign-in/);
-  expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("data-state", "active");
-  expect(screen.getAllByRole("listitem")[1]).toHaveAttribute("data-state", "pending");
-});
-
-test("shows the app opening phase after authentication succeeds", () => {
-  renderSplash("ready");
-
-  expect(screen.getByRole("status")).toHaveTextContent(/Открываем ваши комнаты|Opening your rooms/);
-  expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("data-state", "done");
-  expect(screen.getAllByRole("listitem")[1]).toHaveAttribute("data-state", "active");
+  expect(screen.getByRole("img", { name: "BuddyGym" })).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Проверяем вход|Checking your sign-in/)).not.toBeInTheDocument();
 });
 
 test("offers retry when authentication fails", () => {
