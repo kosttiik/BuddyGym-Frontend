@@ -24,15 +24,16 @@ function openBoard() {
   render(<App />);
 }
 
-test("the hall of fame keeps members below the goal off the podium", async () => {
+test("the hall of fame shows active members before they hit the goal", async () => {
   openBoard();
 
   const podium = await screen.findByTestId("podium", {}, { timeout: 4000 });
   const names = within(podium).getAllByTestId("podium-name");
-  expect(names).toHaveLength(1);
-  expect(names[0]).toHaveTextContent("Лера");
-  expect(within(podium).queryByText("Костя")).not.toBeInTheDocument();
-  expect(within(podium).queryByText("Дима")).not.toBeInTheDocument();
+  expect(names).toHaveLength(3);
+  expect(names[1]).toHaveTextContent("Лера");
+  expect(names[0]).toHaveTextContent("Костя");
+  expect(names[2]).toHaveTextContent("Дима");
+  expect(screen.queryByTestId("missed-record")).not.toBeInTheDocument();
 });
 
 /* The worst now take the podium, so the shame board reads like the honour one, inverted. */
