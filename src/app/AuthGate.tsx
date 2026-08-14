@@ -9,7 +9,7 @@ import { WebAuth } from "./WebAuth";
 type AuthState = "pending" | "ready" | "error";
 
 /* Min splash time so the intro reads even when auth resolves instantly. */
-const MIN_SPLASH_MS = 1800;
+const MIN_SPLASH_MS = 1000;
 
 export function AuthGate({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
   const [state, setState] = useState<AuthState>("pending");
@@ -38,6 +38,7 @@ export function AuthGate({ children, onReady }: { children: ReactNode; onReady?:
 
   const webLogin = state === "error" && !isInsideTelegram();
   const showSplash = !webLogin && (state !== "ready" || !minElapsed);
+  const splashStatus = state === "error" ? "error" : state === "ready" ? "ready" : "pending";
 
   return (
     <>
@@ -52,9 +53,7 @@ export function AuthGate({ children, onReady }: { children: ReactNode; onReady?:
         />
       )}
       <AnimatePresence onExitComplete={state === "ready" ? onReady : undefined}>
-        {showSplash && (
-          <Splash key="splash" status={state === "error" ? "error" : "pending"} onRetry={run} />
-        )}
+        {showSplash && <Splash key="splash" status={splashStatus} onRetry={run} />}
       </AnimatePresence>
     </>
   );
