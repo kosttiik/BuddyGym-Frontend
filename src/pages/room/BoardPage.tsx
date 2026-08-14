@@ -59,8 +59,8 @@ export function BoardPage() {
   const goal = room.data?.room.goal_per_period ?? 0;
   const members = room.data?.members ?? [];
   const honor = useMemo(
-    () => rank(members.filter((member) => member.workouts_count >= goalFor(member, goal))),
-    [members, goal],
+    () => rank(members.filter((member) => member.workouts_count > 0)),
+    [members],
   );
   const slackers = useMemo(
     () =>
@@ -91,7 +91,9 @@ export function BoardPage() {
           ]}
         />
 
-        <MissedRecord count={missedRecord.count} holders={missedRecord.holders} />
+        {board === "shame" && (
+          <MissedRecord count={missedRecord.count} holders={missedRecord.holders} />
+        )}
 
         {room.isPending && <Skeleton width="100%" height={220} radius={20} />}
 
