@@ -15,40 +15,252 @@ export type CameraCaptureProps = {
   busy?: boolean;
 };
 
-const LENS_KEY = "bg.camera.lens";
+type CameraDevice = {
+  id: string;
+  key: string;
+  label: string;
+};
 
-/* Labels tell the back lenses apart in name only: Android hands out wide, tele and macro
-   alike as "camera2 N, facing back", and the platform default can land on the telephoto. */
-async function backCameraIds(): Promise<string[]> {
+type PhotoRange = { max?: number };
+
+type PhotoCapabilities = {
+  imageWidth?: PhotoRange;
+  imageHeight?: PhotoRange;
+};
+
+type PhotoSettings = {
+  imageWidth?: number;
+  imageHeight?: number;
+};
+
+type ImageCaptureLike = {
+  getPhotoCapabilities?: () => Promise<PhotoCapabilities>;
+  takePhoto: (settings?: PhotoSettings) => Promise<Blob>;
+};
+
+type ImageCaptureConstructor = new (track: MediaStreamTrack) => ImageCaptureLike;
+
+const LENS_KEY = "bg.camera.lens.v2";
+
+/* Ask the WebView for its largest practical video stream. ImageCapture below can still use
+   the camera's native still path when the WebView exposes it. */
+const HIGH_QUALITY_VIDEO: MediaTrackConstraints = {
+  width: { ideal: 4096 },
+  height: { ideal: 3072 },
+  frameRate: { ideal: 30, max: 30 },
+};
+
+function normalizeLabel(label: string): string {
+  return label.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/* Android often changes deviceId between WebView launches. Camera2 numbers and labels are
+   stable enough to remember the selected physical lens without remembering the id itself. */
+function deviceKey(label: string, id: string): string {
+  const normalized = normalizeLabel(label);
+  const camera2 = normalized.match(/\bcamera2\s*(\d+)\b/);
+  if (camera2?.[1]) {
+    return `camera2:${camera2[1]}`;
+  }
+  return normalized ? `label:${normalized}` : `session:${id}`;
+}
+
+function lensScore(device: CameraDevice): number {
+  const label = device.label.toLowerCase();
+  const camera2 = label.match(/\bcamera2\s*(\d+)\b/);
+  let score = 0;
+
+  if (camera2?.[1] && Number(camera2[1]) === 0) {
+    score += 1000;
+  }
+  if (/\b(main|primary|standard)\b/.test(label)) {
+    score += 100;
+  }
+  if (/\bwide\b/.test(label) && !/ultra.?wide/.test(label)) {
+    score += 20;
+  }
+  if (/tele|macro|ultra.?wide|depth/.test(label)) {
+    score -= 100;
+  }
+  return score;
+}
+
+async function backCameraDevices(): Promise<CameraDevice[]> {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return devices
-      .filter((d) => d.kind === "videoinput" && /back|rear|environment/i.test(d.label))
-      .map((d) => d.deviceId);
+      .filter(
+        (device) => device.kind === "videoinput" && /back|rear|environment/i.test(device.label),
+      )
+      .map((device) => ({
+        id: device.deviceId,
+        key: deviceKey(device.label, device.deviceId),
+        label: device.label,
+      }))
+      .sort((a, b) => lensScore(b) - lensScore(a) || a.key.localeCompare(b.key));
   } catch {
     return [];
   }
 }
 
-/* Capabilities (torch, sensor size) would name the main lens, but reading them means opening
-   every lens, and Telegram's WebView asks for the camera permission on each getUserMedia. One
-   stream, one prompt: the first back stream is whatever the platform picks, and the lens
-   button lets the user correct it once; the choice is then remembered. */
-function storedLens(): number | null {
+function storedLensKey(): string | null {
   try {
     const raw = localStorage.getItem(LENS_KEY);
-    return raw === null ? null : Number(raw);
+    /* Ignore the numeric index written by the old implementation. It was not stable. */
+    return raw && !/^\d+$/.test(raw) ? raw : null;
   } catch {
     return null;
   }
 }
 
-function rememberLens(index: number): void {
+function rememberLens(device: CameraDevice): void {
   try {
-    localStorage.setItem(LENS_KEY, String(index));
+    localStorage.setItem(LENS_KEY, device.key);
   } catch {
-    /* the choice just does not survive the session */
+    /* The choice just does not survive the session. */
   }
+}
+
+function preferredBackDevice(
+  devices: CameraDevice[],
+  selectedKey: string | null,
+): CameraDevice | undefined {
+  return devices.find((device) => device.key === selectedKey) ?? devices[0];
+}
+
+function cameraConstraints(
+  facing: "user" | "environment",
+  deviceId?: string,
+): MediaStreamConstraints {
+  const video: MediaTrackConstraints = { ...HIGH_QUALITY_VIDEO };
+  if (deviceId) {
+    video.deviceId = { exact: deviceId };
+  } else {
+    video.facingMode = { ideal: facing };
+  }
+  return { video, audio: false };
+}
+
+async function requestCamera(
+  facing: "user" | "environment",
+  deviceId?: string,
+  fallbackToFacing = true,
+): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia(cameraConstraints(facing, deviceId));
+  } catch (error) {
+    if (!deviceId || !fallbackToFacing) {
+      throw error;
+    }
+    return navigator.mediaDevices.getUserMedia(cameraConstraints(facing));
+  }
+}
+
+function stopStream(stream: MediaStream | null | undefined): void {
+  for (const track of stream?.getTracks() ?? []) {
+    track.stop();
+  }
+}
+
+async function tuneTrack(track: MediaStreamTrack | undefined): Promise<void> {
+  if (!track || typeof track.applyConstraints !== "function") {
+    return;
+  }
+  try {
+    await track.applyConstraints(HIGH_QUALITY_VIDEO);
+  } catch {
+    /* Some Android WebViews reject a capability they cannot expose. Keep the stream alive. */
+  }
+}
+
+async function switchTrackDevice(track: MediaStreamTrack, deviceId: string): Promise<boolean> {
+  if (typeof track.applyConstraints !== "function") {
+    return false;
+  }
+  try {
+    await track.applyConstraints({ deviceId: { exact: deviceId } });
+  } catch {
+    return false;
+  }
+
+  const actualId = track.getSettings?.().deviceId;
+  if (actualId && actualId !== deviceId) {
+    return false;
+  }
+  await tuneTrack(track);
+  return true;
+}
+
+function imageCaptureConstructor(): ImageCaptureConstructor | undefined {
+  return (globalThis as typeof globalThis & { ImageCapture?: ImageCaptureConstructor })
+    .ImageCapture;
+}
+
+function photoSettings(capabilities: PhotoCapabilities): PhotoSettings | undefined {
+  const width = capabilities.imageWidth?.max;
+  const height = capabilities.imageHeight?.max;
+  const settings: PhotoSettings = {};
+  if (typeof width === "number" && Number.isFinite(width) && width > 0) {
+    settings.imageWidth = Math.round(width);
+  }
+  if (typeof height === "number" && Number.isFinite(height) && height > 0) {
+    settings.imageHeight = Math.round(height);
+  }
+  return Object.keys(settings).length > 0 ? settings : undefined;
+}
+
+/* ImageCapture asks the camera HAL for a still photo instead of saving one video frame. */
+async function captureNativeStill(track: MediaStreamTrack): Promise<Blob | null> {
+  const Constructor = imageCaptureConstructor();
+  if (!Constructor) {
+    return null;
+  }
+
+  try {
+    const capture = new Constructor(track);
+    let settings: PhotoSettings | undefined;
+    if (capture.getPhotoCapabilities) {
+      try {
+        settings = photoSettings(await capture.getPhotoCapabilities());
+      } catch {
+        /* takePhoto without optional settings is the safer WebView path. */
+      }
+    }
+    try {
+      return settings ? await capture.takePhoto(settings) : await capture.takePhoto();
+    } catch {
+      return capture.takePhoto();
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function captureVideoFrame(
+  video: HTMLVideoElement,
+  track: MediaStreamTrack | undefined,
+): Promise<Blob | null> {
+  const settings = track?.getSettings();
+  const width = video.videoWidth || settings?.width || 0;
+  const height = video.videoHeight || settings?.height || 0;
+  if (!width || !height) {
+    return null;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    return null;
+  }
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(video, 0, 0, width, height);
+
+  return new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, "image/jpeg", 0.98);
+  });
 }
 
 /* Telegram's Android WebView ignores <input capture> and always opens the gallery. */
@@ -57,87 +269,99 @@ export function CameraCapture({ onCapture, onPickGallery, onClose, busy }: Camer
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const initialLensKey = storedLensKey();
   const [facing, setFacing] = useState<"user" | "environment">("user");
-  const [backIds, setBackIds] = useState<string[]>([]);
-  const [lens, setLens] = useState<number | null>(storedLens);
-  /* the stream is opened from refs, so learning which lens is running does not reopen it:
-     every getUserMedia call costs another permission prompt inside Telegram */
-  const backIdsRef = useRef<string[]>([]);
-  const lensRef = useRef<number | null>(lens);
-  const [reopen, setReopen] = useState(0);
+  const [backDevices, setBackDevices] = useState<CameraDevice[]>([]);
+  const [lens, setLens] = useState(0);
+  const lensRef = useRef(0);
+  const backDevicesRef = useRef<CameraDevice[]>([]);
+  const lensKeyRef = useRef<string | null>(initialLensKey);
   const [lensHint, setLensHint] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [shooting, setShooting] = useState(false);
+  const [switching, setSwitching] = useState(false);
 
   useEffect(() => showBackButton(onClose), [onClose]);
 
   const stop = useCallback(() => {
-    for (const track of streamRef.current?.getTracks() ?? []) {
-      track.stop();
-    }
+    stopStream(streamRef.current);
     streamRef.current = null;
   }, []);
 
   const attach = useCallback(async (stream: MediaStream) => {
+    const previous = streamRef.current;
     streamRef.current = stream;
+    await tuneTrack(stream.getVideoTracks()[0]);
     if (videoRef.current) {
       videoRef.current.srcObject = stream;
       await videoRef.current.play().catch(() => undefined);
     }
+    stopStream(previous);
     setReady(true);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reopen restarts the stream on a lens switch
   useEffect(() => {
     let cancelled = false;
 
-    async function open(): Promise<MediaStream> {
-      const id = facing === "environment" ? backIdsRef.current[lensRef.current ?? -1] : undefined;
-      if (id) {
-        try {
-          return await navigator.mediaDevices.getUserMedia({
-            video: { deviceId: { exact: id } },
-            audio: false,
-          });
-        } catch {
-          /* the lens is gone: fall back to whatever the platform picks */
-        }
-      }
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
-    }
-
     async function start() {
       setReady(false);
+      setFailed(false);
       try {
-        const stream = await open();
+        const initialDevices = facing === "environment" ? await backCameraDevices() : [];
+        const preferred = preferredBackDevice(initialDevices, lensKeyRef.current);
+        const stream = await requestCamera(facing, preferred?.id);
         if (cancelled) {
-          for (const track of stream.getTracks()) {
-            track.stop();
-          }
+          stopStream(stream);
           return;
         }
-        stop();
+
         await attach(stream);
+        if (cancelled) {
+          stopStream(stream);
+          return;
+        }
 
         if (facing === "environment") {
-          /* device labels only exist once a stream was granted, so the lens list is built
-             from the running stream, and the lens in use is looked up in it */
-          const ids = await backCameraIds();
+          let devices = await backCameraDevices();
+          if (devices.length === 0) {
+            devices = initialDevices;
+          }
+
+          const target = preferredBackDevice(devices, lensKeyRef.current);
+          const track = stream.getVideoTracks()[0];
+          let activeId = track?.getSettings().deviceId;
+          if (target && target.id !== activeId && track) {
+            if (await switchTrackDevice(track, target.id)) {
+              activeId = target.id;
+            }
+          }
+
           if (cancelled) {
             return;
           }
-          backIdsRef.current = ids;
-          setBackIds(ids);
-          if (lensRef.current === null) {
-            const current = stream.getVideoTracks()[0]?.getSettings().deviceId;
-            const index = current ? ids.indexOf(current) : -1;
-            lensRef.current = index < 0 ? 0 : index;
-            setLens(lensRef.current);
+
+          backDevicesRef.current = devices;
+          setBackDevices(devices);
+          const activeIndex = Math.max(
+            0,
+            devices.findIndex((device) => device.id === activeId),
+          );
+          lensRef.current = activeIndex;
+          setLens(activeIndex);
+          const active = devices[activeIndex] ?? target;
+          if (active) {
+            lensKeyRef.current = active.key;
+            rememberLens(active);
           }
+        } else {
+          backDevicesRef.current = [];
+          setBackDevices([]);
         }
       } catch {
         if (!cancelled) {
+          stop();
+          setReady(false);
           setFailed(true);
         }
       }
@@ -146,12 +370,13 @@ export function CameraCapture({ onCapture, onPickGallery, onClose, busy }: Camer
     void start();
     return () => {
       cancelled = true;
-      stop();
     };
-  }, [facing, reopen, attach, stop]);
+  }, [attach, facing, stop]);
+
+  useEffect(() => stop, [stop]);
 
   const mirrored = facing === "user";
-  const lensCount = facing === "environment" ? backIds.length : 0;
+  const lensCount = facing === "environment" ? backDevices.length : 0;
 
   /* the hint says the lens may be the wrong one; it has done its job after a few seconds */
   useEffect(() => {
@@ -164,49 +389,83 @@ export function CameraCapture({ onCapture, onPickGallery, onClose, busy }: Camer
   }, [lensCount]);
 
   const flip = () => {
+    if (switching || shooting || busy) {
+      return;
+    }
     setFacing((current) => (current === "user" ? "environment" : "user"));
   };
 
-  const nextLens = () => {
-    const next = ((lensRef.current ?? 0) + 1) % backIds.length;
-    lensRef.current = next;
-    setLens(next);
-    rememberLens(next);
+  const nextLens = async () => {
+    const devices = backDevicesRef.current;
+    if (devices.length < 2 || switching || shooting || busy) {
+      return;
+    }
+
+    const next = (lensRef.current + 1) % devices.length;
+    const target = devices[next];
+    if (!target) {
+      return;
+    }
+
+    setSwitching(true);
     setLensHint(false);
-    setReopen((n) => n + 1);
+    try {
+      const track = streamRef.current?.getVideoTracks()[0];
+      let switched = track ? await switchTrackDevice(track, target.id) : false;
+
+      if (!switched) {
+        /* Keep the old stream alive until the replacement exists. This avoids Telegram
+           treating a stop-then-start pair as a fresh permission request. */
+        const replacement = await requestCamera("environment", target.id, false);
+        const replacementId = replacement.getVideoTracks()[0]?.getSettings().deviceId;
+        if (replacementId && replacementId !== target.id) {
+          stopStream(replacement);
+          throw new Error("selected lens was not opened");
+        }
+        await attach(replacement);
+        switched = true;
+      }
+
+      if (switched) {
+        lensRef.current = next;
+        setLens(next);
+        lensKeyRef.current = target.key;
+        rememberLens(target);
+      }
+    } catch {
+      /* Keep the currently working lens if Android rejects the requested one. */
+    } finally {
+      setSwitching(false);
+    }
   };
 
   const shoot = async () => {
     const video = videoRef.current;
-    if (!video || !ready || shooting || busy) {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!video || !track || !ready || shooting || busy) {
       return;
     }
     setShooting(true);
     hapticImpact("medium");
 
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
-    if (!context) {
+    let blob: Blob | null = null;
+    try {
+      blob = await captureNativeStill(track);
+      if (!blob) {
+        blob = await captureVideoFrame(video, track);
+      }
+    } finally {
       setShooting(false);
-      return;
     }
-    context.drawImage(video, 0, 0);
-
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/jpeg", 0.92);
-    });
     if (!blob) {
-      setShooting(false);
       return;
     }
 
     stop();
-    onCapture(new File([blob], "checkin.jpg", { type: "image/jpeg" }));
+    onCapture(new File([blob], "checkin.jpg", { type: blob.type || "image/jpeg" }));
   };
 
-  const working = shooting || busy;
+  const working = shooting || busy || switching;
 
   return createPortal(
     <motion.div
@@ -276,7 +535,7 @@ export function CameraCapture({ onCapture, onPickGallery, onClose, busy }: Camer
           <button
             type="button"
             className={styles.lens}
-            onClick={nextLens}
+            onClick={() => void nextLens()}
             aria-label={t.camera.lens}
           >
             {t.camera.lensLabel((lens ?? 0) + 1, lensCount)}

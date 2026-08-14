@@ -1,7 +1,7 @@
 /* Re-encoding through a canvas shrinks the file and drops EXIF, which carries GPS. */
 
-const MAX_EDGE = 1600;
-const QUALITY = 0.82;
+const MAX_EDGE = 2560;
+const QUALITY = 0.9;
 const DECODE_TIMEOUT_MS = 20_000;
 
 export type CompressedPhoto = {
@@ -73,6 +73,8 @@ async function encode(file: File): Promise<CompressedPhoto> {
   if (!context) {
     throw new Error("canvas is unavailable");
   }
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, width, height);
 
   const blob = await new Promise<Blob | null>((resolve) => {

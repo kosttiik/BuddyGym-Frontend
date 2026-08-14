@@ -23,6 +23,7 @@ import { PhotoPreview } from "./PhotoPreview";
 import { ProcessingOverlay } from "./ProcessingOverlay";
 
 const MAX_PHOTO_BYTES = 10 << 20;
+const MAX_SOURCE_PHOTO_BYTES = 30 << 20;
 
 export type CheckinSheetProps = {
   open: boolean;
@@ -105,21 +106,33 @@ export function CheckinSheet({
     if (!file) {
       return;
     }
-    if (file.size > MAX_PHOTO_BYTES) {
+
+    const rejectLargePhoto = (bytes: number) => {
       hapticNotify("error");
       showToast({
         title: t.errors.photoTooLarge,
-        description: t.errors.photoTooLargeDesc((file.size / (1 << 20)).toFixed(1)),
+        description: t.errors.photoTooLargeDesc((bytes / (1 << 20)).toFixed(1)),
         icon: <IconImage size={20} />,
         tone: "error",
       });
+    };
+
+    /* A native Android still can be larger than the upload limit. Compress it first so a
+       high-resolution camera capture is not rejected before the client can prepare it. */
+    if (file.size > MAX_SOURCE_PHOTO_BYTES) {
+      rejectLargePhoto(file.size);
       return;
     }
     const needsDecode = !file.type.startsWith("image/jpeg") && !file.type.startsWith("image/png");
     setProcessing(needsDecode ? t.camera.decoding : t.camera.processing);
     try {
       /* resizing here also strips EXIF, so camera GPS tags never leave the device */
-      setPhoto(await compressPhoto(file));
+      const compressed = await compressPhoto(file);
+      if (compressed.bytes > MAX_PHOTO_BYTES) {
+        rejectLargePhoto(compressed.bytes);
+        return;
+      }
+      setPhoto(compressed);
       setSelected([room.id]);
       setProgress(0);
       setCameraOpen(false);

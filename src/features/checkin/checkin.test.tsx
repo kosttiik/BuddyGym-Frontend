@@ -83,7 +83,7 @@ test("compression re-encodes to jpeg and shrinks the file, decoding it once", as
   expect(result.file.type).toBe("image/jpeg");
   expect(result.originalBytes).toBe(originalBytes);
   expect(result.bytes).toBeLessThan(originalBytes);
-  expect(toBlob).toHaveBeenCalledWith(expect.any(Function), "image/jpeg", 0.82);
+  expect(toBlob).toHaveBeenCalledWith(expect.any(Function), "image/jpeg", 0.9);
   expect(counter.decodes).toBe(1);
 
   vi.unstubAllGlobals();
@@ -105,10 +105,9 @@ test("a purged photo renders a placeholder and never requests the bytes", () => 
   fetchSpy.mockRestore();
 });
 
-/* Android hands out wide, tele and macro alike as "camera2 N, facing back" and its default
-   can land on the telephoto, so the lens is switched by hand. Each getUserMedia costs another
-   permission prompt inside Telegram, so opening the back camera must be a single call. */
-test("the back camera opens with one request and the lens button switches it", async () => {
+/* Android hands out wide, tele and macro alike as "camera2 N, facing back". The main camera
+   is sorted first, and switching lenses keeps the already-granted track alive. */
+test("the back camera prefers the main lens and switches without another camera request", async () => {
   const store = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => store.get(k) ?? null,
@@ -123,16 +122,31 @@ test("the back camera opens with one request and the lens button switches it", a
   });
 
   const streamFor = (deviceId: string) => {
-    const track = { stop: vi.fn(), getSettings: () => ({ deviceId }) };
+    let currentDeviceId = deviceId;
+    const track = {
+      stop: vi.fn(),
+      getSettings: () => ({ deviceId: currentDeviceId }),
+      applyConstraints: vi.fn(async (constraints: MediaTrackConstraints) => {
+        const exact =
+          typeof constraints.deviceId === "object" && !Array.isArray(constraints.deviceId)
+            ? constraints.deviceId.exact
+            : undefined;
+        if (typeof exact === "string") {
+          currentDeviceId = exact;
+        }
+      }),
+    };
     return { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
   };
-  /* the platform default for "environment" is the telephoto on this device */
   const getUserMedia = vi.fn(async (c: MediaStreamConstraints) => {
-    const video = c.video as { deviceId?: { exact: string }; facingMode?: string };
+    const video = c.video as {
+      deviceId?: { exact: string };
+      facingMode?: { ideal?: string };
+    };
     if (video.deviceId) {
       return streamFor(video.deviceId.exact);
     }
-    return streamFor(video.facingMode === "environment" ? "tele" : "front");
+    return streamFor(video.facingMode?.ideal === "environment" ? "tele" : "front");
   });
 
   vi.stubGlobal("navigator", {
@@ -147,7 +161,7 @@ test("the back camera opens with one request and the lens button switches it", a
     },
   });
 
-  render(
+  const firstCamera = render(
     <I18nProvider>
       <CameraCapture onCapture={vi.fn()} onPickGallery={vi.fn()} onClose={vi.fn()} />
     </I18nProvider>,
@@ -159,15 +173,104 @@ test("the back camera opens with one request and the lens button switches it", a
   await waitFor(() => expect(screen.getByText("Lens 1/2")).toBeInTheDocument());
   expect(getUserMedia).toHaveBeenCalledTimes(2);
   expect(screen.getByText("Wrong lens? Tap to switch")).toBeInTheDocument();
+  expect(getUserMedia).toHaveBeenLastCalledWith({
+    video: {
+      deviceId: { exact: "main" },
+      width: { ideal: 4096 },
+      height: { ideal: 3072 },
+      frameRate: { ideal: 30, max: 30 },
+    },
+    audio: false,
+  });
 
   await userEvent.click(screen.getByRole("button", { name: "Switch lens" }));
+  await waitFor(() => expect(screen.getByText("Lens 2/2")).toBeInTheDocument());
+  expect(getUserMedia).toHaveBeenCalledTimes(2);
+  expect(store.get("bg.camera.lens.v2")).toBe("camera2:3");
+
+  firstCamera.unmount();
+  getUserMedia.mockClear();
+  render(
+    <I18nProvider>
+      <CameraCapture onCapture={vi.fn()} onPickGallery={vi.fn()} onClose={vi.fn()} />
+    </I18nProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Flip camera" }));
   await waitFor(() =>
     expect(getUserMedia).toHaveBeenLastCalledWith({
-      video: { deviceId: { exact: "main" } },
+      video: {
+        deviceId: { exact: "tele" },
+        width: { ideal: 4096 },
+        height: { ideal: 3072 },
+        frameRate: { ideal: 30, max: 30 },
+      },
       audio: false,
     }),
   );
-  expect(store.get("bg.camera.lens")).toBe("1");
 
   vi.unstubAllGlobals();
+});
+
+test("uses the camera still capture path when the WebView supports it", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  Object.defineProperty(HTMLMediaElement.prototype, "srcObject", {
+    configurable: true,
+    writable: true,
+    value: null,
+  });
+
+  const track = {
+    stop: vi.fn(),
+    getSettings: () => ({ deviceId: "front" }),
+    applyConstraints: vi.fn().mockResolvedValue(undefined),
+  };
+  const getUserMedia = vi.fn(async () => {
+    return { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
+  });
+  const takePhoto = vi.fn(async (settings?: unknown) => {
+    expect(settings).toEqual({ imageWidth: 4032, imageHeight: 3024 });
+    return new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" });
+  });
+  class FakeImageCapture {
+    getPhotoCapabilities = vi.fn(async () => ({
+      imageWidth: { max: 4032 },
+      imageHeight: { max: 3024 },
+    }));
+    takePhoto = takePhoto;
+  }
+
+  vi.stubGlobal("ImageCapture", FakeImageCapture);
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    mediaDevices: {
+      getUserMedia,
+      enumerateDevices: vi.fn(async () => []),
+    },
+  });
+
+  const onCapture = vi.fn();
+  render(
+    <I18nProvider>
+      <CameraCapture onCapture={onCapture} onPickGallery={vi.fn()} onClose={vi.fn()} />
+    </I18nProvider>,
+  );
+
+  const shutter = await screen.findByRole("button", { name: "Take photo" });
+  await waitFor(() => expect(shutter).not.toBeDisabled());
+  await userEvent.click(shutter);
+
+  await waitFor(() => expect(onCapture).toHaveBeenCalledTimes(1));
+  expect(onCapture.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ type: "image/jpeg" }));
+  expect(getUserMedia).toHaveBeenCalledWith({
+    video: {
+      facingMode: { ideal: "user" },
+      width: { ideal: 4096 },
+      height: { ideal: 3072 },
+      frameRate: { ideal: 30, max: 30 },
+    },
+    audio: false,
+  });
+
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
