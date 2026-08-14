@@ -136,7 +136,10 @@ export function Podium({
                 {honor ? (
                   <StreakFlame streak={member.streak} />
                 ) : (
-                  <span className={styles.taunt}>{taunt(t.board.taunts, member)}</span>
+                  <span className={styles.shameMeta}>
+                    <span className={styles.taunt}>{taunt(t.board.taunts, member)}</span>
+                    <span>{t.board.missedPeriods(member.missed_periods)}</span>
+                  </span>
                 )}
               </motion.span>
             </motion.div>
@@ -155,7 +158,10 @@ export function Podium({
                 animate={{ opacity: 1, scaleY: 1 }}
                 transition={{ ...glide, delay }}
               >
-                {t.board.workouts(member.workouts_count, member.effective_goal || goal)}
+                {t.board.workouts(
+                  honor ? member.workouts_count : member.last_closed_period_count,
+                  member.effective_goal || goal,
+                )}
               </motion.span>
             </motion.div>
           </div>

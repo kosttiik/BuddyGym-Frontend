@@ -126,11 +126,6 @@ export function PwaPrompt({ ready }: { ready: boolean }) {
                 }
                 transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
               >
-                <motion.span
-                  className={styles.pulse}
-                  animate={reduce ? undefined : { scale: [0.75, 1.45], opacity: [0.45, 0] }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
-                />
                 {iosGuide ? <IconShare size={25} /> : <IconDownload size={25} />}
               </motion.span>
               <AnimatePresence mode="wait" initial={false}>

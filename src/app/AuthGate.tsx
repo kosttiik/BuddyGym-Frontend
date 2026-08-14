@@ -51,7 +51,7 @@ export function AuthGate({ children, onReady }: { children: ReactNode; onReady?:
           }}
         />
       )}
-      <AnimatePresence onExitComplete={onReady}>
+      <AnimatePresence onExitComplete={state === "ready" ? onReady : undefined}>
         {showSplash && (
           <Splash key="splash" status={state === "error" ? "error" : "pending"} onRetry={run} />
         )}

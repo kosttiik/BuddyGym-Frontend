@@ -2,6 +2,35 @@
   margin-bottom: 18px;
 }
 
+.record {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: -4px 0 16px;
+  padding: 10px 12px;
+  color: var(--red-text);
+  border-color: var(--red-border);
+  background: var(--red-tint);
+}
+
+.record > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.record strong {
+  font-size: 12px;
+}
+
+.record small,
+.missed {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .lede {
   margin: 0 0 16px;
   text-align: center;
@@ -239,6 +268,10 @@
   font-weight: 600;
   line-height: 1.35;
   color: var(--red-text);
+}
+
+.missed {
+  display: block;
 }
 
 .empty {

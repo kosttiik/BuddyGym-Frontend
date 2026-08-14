@@ -358,6 +358,8 @@ export const handlers = [
         effective_goal: room.goal_per_period,
         has_closed_period: false,
         last_closed_period_failed: false,
+        last_closed_period_count: 0,
+        missed_periods: 0,
       },
     ]);
     return HttpResponse.json(room, { status: 201 });

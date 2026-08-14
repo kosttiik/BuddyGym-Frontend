@@ -110,6 +110,8 @@ export type Member = User & {
   /* judged = closed and not frozen: only then can a member land on the shame board */
   has_closed_period: boolean;
   last_closed_period_failed: boolean;
+  last_closed_period_count: number;
+  missed_periods: number;
   freeze?: Freeze;
   freeze_cooldown_until?: string;
 };

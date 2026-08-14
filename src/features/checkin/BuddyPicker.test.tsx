@@ -29,6 +29,8 @@ function member(id: number, name: string): Member {
     effective_goal: 3,
     has_closed_period: false,
     last_closed_period_failed: false,
+    last_closed_period_count: 0,
+    missed_periods: 0,
   };
 }
 
